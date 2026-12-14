@@ -38,6 +38,7 @@ h2{font-size:22px;margin:22px 0 10px;font-weight:800}
 </style>
 </head>
 <body>
+<script>try{const c=JSON.parse(localStorage.getItem("sq_prog")||"{}").cfg||{},m=c.ny||"auto",d=new Date();if(m==="on"||(m==="auto"&&(d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=14))))document.documentElement.classList.add("ny")}catch(e){}</script>
 <div id="splash"><img src="logo.jpg" alt=""></div>
 <svg class="stars" id="stars" aria-hidden="true"></svg>
 <div class="wrap">
@@ -58,6 +59,7 @@ h2{font-size:22px;margin:22px 0 10px;font-weight:800}
 </style>
 <section id="vHome">
   <div class="brand"><img src="logo.jpg" alt="Ulugbek logo"><div><h1>So‘z qutisi</h1><div class="mut">Just English you can actually use</div></div></div>
+  <div class="nyb hid" id="nyBan"></div>
   <div class="seg books hid" id="bookSeg" role="tablist" aria-label="Kitob tanlash"></div>
   <div class="box" aria-label="Leitner qutisi">
     <div class="lbl"><span>1 — o‘rganilmoqda</span><span>5 — mustahkam</span></div>
@@ -69,6 +71,7 @@ h2{font-size:22px;margin:22px 0 10px;font-weight:800}
     <div><b id="sNew">0</b><span class="mut">bugungi yangi</span></div>
     <div><b id="sStreak">0</b><span class="mut">kunlik seriya</span></div>
   </div>
+  <button class="stl" id="toStat">📊 Batafsil statistika →</button>
   <div class="note hid" id="loadNote"></div>
 </section>
 
@@ -142,6 +145,9 @@ h2{font-size:22px;margin:22px 0 10px;font-weight:800}
   <div class="list" id="decks"></div>
   <div class="row hid" id="instRow"><button class="pri" id="instBtn">Telefonga ilova qilib o‘rnatish</button></div>
   <p class="mut hid" id="iosTip">iPhone’da: Safari’da pastdagi “Ulashish” tugmasi → “Bosh ekranga qo‘shish”.</p>
+  <h2>Yangi yil bezagi</h2>
+  <div class="seg" id="nySeg"><button data-ny="auto">Avtomatik</button><button data-ny="on">Yoqilgan</button><button data-ny="off">O‘chirilgan</button></div>
+  <p class="mut">Qor, archa va chiroqlar. “Avtomatik” — 1-dekabrdan 14-yanvargacha yoqiladi.</p>
   <h2>Talaffuz</h2>
 <p class="mut" id="voiceNote"></p>
 <div class="row"><button id="voiceTest">🔊 Sinab ko‘rish: “Good morning, how are you?”</button></div>
@@ -194,7 +200,7 @@ h2{font-size:22px;margin:22px 0 10px;font-weight:800}
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
 nav div{display:flex;gap:6px;width:100%;max-width:540px}
-nav button{flex:1;border:0;font-size:12.5px;border-radius:12px;padding:10px 0;white-space:nowrap}
+nav div{gap:2px!important}nav button{flex:1;border:0;font-size:10.5px;letter-spacing:-.2px;border-radius:12px;padding:6px 0;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2;overflow:hidden}nav button em{font-style:normal;font-size:17px;line-height:1.1}
 nav .on{background:var(--soft);color:var(--acc)}
 .sig{text-align:center;font-size:13px;color:var(--mut);margin-top:34px}
 .sig a{color:var(--tea);font-weight:700}
@@ -217,9 +223,59 @@ nav .on{background:var(--soft);color:var(--acc)}
 </style>
 <section id="vTest" class="hid"></section>
 
+<style>
+.sh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.sh div{background:rgba(20,31,72,.85);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.sh b{display:block;font-size:28px;line-height:1.1;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.sh span{font-size:13px;color:var(--mut);font-weight:700}
+.sc{background:rgba(18,29,68,.85);border:1.5px solid var(--line);border-radius:20px;padding:14px 14px 12px;margin-top:14px;position:relative}
+.sc h2{margin:0 0 2px;font-size:18px}
+.sc .mut{font-size:13px}
+.bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:2px;align-items:end;height:130px;margin-top:12px;border-bottom:1px solid var(--line)}
+.bars button{all:unset;cursor:pointer;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.bars i{display:block;width:72%;max-width:18px;background:#d9a441;border-radius:4px 4px 0 0;min-height:0}
+.bars button.td i{background:#f0d79a}
+.bars button:focus-visible{outline:2px solid var(--tea);outline-offset:1px;border-radius:4px}
+.bars button:hover i,.bars button.sel i{background:#f6e3b0}
+.bx{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:2px;margin-top:4px;font-size:10.5px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
+.tip{margin-top:10px;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:14px;min-height:38px}
+.tip b{color:var(--ink)}
+.hm{display:grid;grid-template-columns:auto repeat(var(--wk),minmax(0,1fr));gap:3px;margin-top:12px;align-items:center}
+.hm .dl{font-size:10.5px;color:var(--mut);padding-right:4px}
+.hm button{all:unset;cursor:pointer;aspect-ratio:1;border-radius:3px;background:#1a2858;max-height:26px}
+.hm button.fu{visibility:hidden}
+.hm button:focus-visible,.hm button.sel{outline:2px solid #f0d79a;outline-offset:1px}
+.hm .l1{background:#5c4a26}.hm .l2{background:#8a6a2c}.hm .l3{background:#b98933}.hm .l4{background:#f0d79a}
+.lg{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:12px;color:var(--mut);margin-top:8px}
+.lg i{width:12px;height:12px;border-radius:3px;display:inline-block;background:#1a2858}
+.bk{margin-top:12px}
+.bk .hd{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+.bk .hd span{color:var(--mut);font-weight:700;font-variant-numeric:tabular-nums}
+.pb{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:#1a2858;margin-top:6px}
+.pb i{display:block;height:100%}
+.pb .m{background:#f0d79a}.pb .s{background:#8a6a2c}
+.lg2{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:10px}
+.lg2 span{display:inline-flex;align-items:center;gap:5px}.lg2 i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.hw{display:grid;gap:6px;margin-top:10px}
+.hw div{display:flex;justify-content:space-between;gap:10px;background:var(--soft);border-radius:10px;padding:8px 12px;font-size:14px}
+.hw b{font-weight:800}.hw span{color:var(--mut);white-space:nowrap}
+</style>
+<section id="vStat" class="hid">
+  <h1>Statistika</h1>
+  <div class="mut">Sizning yutuqlaringiz — kunma-kun</div>
+  <div class="sh" id="stHero"></div>
+  <div class="sc"><h2>Oxirgi 14 kun</h2><div class="mut">Har kuni nechta savolga javob berdingiz</div><div class="bars" id="stBars" role="list"></div><div class="bx" id="stBx"></div><div class="tip" id="stTip"></div></div>
+  <div class="sc"><h2>Faollik kalendari</h2><div class="mut">Oxirgi 12 hafta · har katak — bir kun</div><div class="hm" id="stHm"></div>
+    <div class="lg">kam <i></i><i style="background:#5c4a26"></i><i style="background:#8a6a2c"></i><i style="background:#b98933"></i><i style="background:#f0d79a"></i> ko‘p</div><div class="tip" id="stTip2">Katakni bosing — o‘sha kun natijasi chiqadi.</div></div>
+  <div class="sc"><h2>Kitoblar bo‘yicha</h2><div class="mut">Boshlangan va mustahkam (30+ kun) so‘zlar</div><div id="stBooks"></div>
+    <div class="lg2"><span><i style="background:#f0d79a"></i>mustahkam</span><span><i style="background:#8a6a2c"></i>o‘rganilmoqda</span><span><i style="background:#1a2858;border:1px solid var(--line)"></i>hali boshlanmagan</span></div></div>
+  <div class="sc"><h2>Eng qiyin so‘zlar</h2><div class="mut">Eng ko‘p xato qilinganlari</div><div class="hw" id="stHard"></div></div>
+</section>
+
+
 <div class="sig">ulugbek_english1 · <a href="https://t.me/actual_english0">t.me/actual_english0</a></div>
 </div>
-<nav><div><button data-v="vHome" class="on">Mashq</button><button data-v="vWords">So‘zlar</button><button data-v="vTest">Test</button><button data-v="vArt">Maqolalar</button><button data-v="vSet">Sozlamalar</button></div></nav>
+<nav><div><button data-v="vHome" class="on"><em aria-hidden="true">🎯</em>Mashq</button><button data-v="vWords"><em aria-hidden="true">📚</em>So‘zlar</button><button data-v="vTest"><em aria-hidden="true">📝</em>Test</button><button data-v="vStat"><em aria-hidden="true">📊</em>Statistika</button><button data-v="vArt"><em aria-hidden="true">📰</em>Maqolalar</button><button data-v="vSet"><em aria-hidden="true">⚙️</em>Sozlamalar</button></div></nav>
 <div id="sheet"></div>
 
 <style id="logoTheme">
@@ -242,6 +298,33 @@ nav{background:rgba(10,19,48,.95);border-color:#26345f}nav .on{color:#e6c27a}
 #bookSeg{margin:4px 0 0}#bookSeg button{font-size:14px;padding:8px 8px;line-height:1.2;white-space:nowrap}#bookSeg .on{background:var(--acc);color:#1a1405;border-color:var(--acc)}
 #splash{position:fixed;inset:0;z-index:50;background:#0a1330;display:grid;place-items:center;transition:opacity .5s}#splash img{width:150px;height:150px;border-radius:50%;border:3px solid #d9a441;box-shadow:0 0 40px rgba(217,164,65,.35)}#splash.out{opacity:0;pointer-events:none}
 </style>
+<style id="nyTheme">
+.stl{width:100%;margin-top:12px;background:rgba(20,31,72,.85);border-color:var(--line);color:#e6c27a}
+.nyb{display:none}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.ny .nyb{display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:12px 14px;border-radius:18px;background:linear-gradient(120deg,#7d1d22,#a8302c 55%,#7d1d22);border:1.5px solid #e6c27a;box-shadow:0 6px 20px rgba(168,48,44,.35);color:#fff6e4}
+.ny .nyb.hid{display:none!important}
+.nyb .nyt{font-size:34px;line-height:1}
+.nyb b{display:block;font-size:16px;line-height:1.25}.nyb span{font-size:13px;opacity:.9}
+.ny body::before{content:"";position:fixed;left:0;right:0;top:0;height:30px;z-index:3;pointer-events:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='30'%3E%3Cpath d='M0 4 Q30 18 60 4 T120 4' fill='none' stroke='%232f4a2a' stroke-width='2'/%3E%3Cg%3E%3Cellipse cx='15' cy='16' rx='4' ry='6' fill='%23ff5a4e'/%3E%3Cellipse cx='45' cy='16' rx='4' ry='6' fill='%23f6d36b'/%3E%3Cellipse cx='75' cy='16' rx='4' ry='6' fill='%235fd19a'/%3E%3Cellipse cx='105' cy='16' rx='4' ry='6' fill='%2364b5ff'/%3E%3C/g%3E%3C/svg%3E") repeat-x;animation:glow 1.6s ease-in-out infinite alternate;filter:drop-shadow(0 0 4px rgba(255,220,140,.6))}
+@keyframes glow{to{filter:drop-shadow(0 0 9px rgba(255,220,140,.95)) brightness(1.25)}}
+.ny .wrap{padding-top:calc(34px + env(safe-area-inset-top))}
+.ny .brand img{box-shadow:0 0 0 4px rgba(217,164,65,.15),0 0 0 7px rgba(168,48,44,.55),0 0 18px rgba(255,220,140,.35)}
+.ny .brand h1::after{content:" ❄";color:#cfe8ff;font-size:.7em;vertical-align:.25em}
+.ny .box{border-color:rgba(230,194,122,.7);background:linear-gradient(180deg,rgba(18,29,68,.9),rgba(14,40,40,.85))}
+.ny .box::before{content:"";display:block;height:10px;margin:-14px -14px 8px;border-radius:22px 22px 0 0;background:radial-gradient(circle at 10px -2px,#fff 9px,transparent 10px) 0 0/20px 12px repeat-x;opacity:.9}
+.ny .pri{background:linear-gradient(180deg,#e9bd5f,#c99232);box-shadow:0 0 0 2px rgba(168,48,44,.0),0 4px 14px rgba(217,164,65,.35)}
+.ny .go{position:relative}
+.ny .go::before{content:"🎁 "}
+.ny .sig::before{content:"";display:block;height:70px;margin:0 -16px 10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 70' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 58 Q100 40 200 54 T400 50 V70 H0Z' fill='%23e8f0ff' fill-opacity='.9'/%3E%3Cg fill='%231f5a3d'%3E%3Cpath d='M60 52 L75 20 L90 52Z'/%3E%3Cpath d='M64 40 L75 10 L86 40Z'/%3E%3Cpath d='M300 50 L318 12 L336 50Z'/%3E%3Cpath d='M305 36 L318 2 L331 36Z'/%3E%3Cpath d='M350 54 L362 30 L374 54Z'/%3E%3Cpath d='M22 56 L32 34 L42 56Z'/%3E%3C/g%3E%3Cg fill='%23f6d36b'%3E%3Ccircle cx='75' cy='10' r='3'/%3E%3Ccircle cx='318' cy='2' r='3'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Cpath d='M66 40 L75 32 L84 40Z' fill-opacity='.7'/%3E%3Cpath d='M307 36 L318 26 L329 36Z' fill-opacity='.7'/%3E%3C/g%3E%3C/svg%3E") center bottom/cover no-repeat}
+.ny #splash::after{content:"Yangi yil muborak! 🎄";position:absolute;top:calc(50% + 96px);left:0;right:0;text-align:center;color:#f0d79a;font-weight:800;font-size:20px}
+.ny #splash img{box-shadow:0 0 0 6px rgba(168,48,44,.6),0 0 50px rgba(217,164,65,.45)}
+.ny .end .big::after{content:" 🎄";font-size:.6em}
+.ny .rc{border-color:#e6c27a;box-shadow:inset 0 0 0 4px rgba(168,48,44,.35)}
+.ny .rcf::after{content:" · ❄ Yangi yil muborak!"}
+.ny .stl{border-color:rgba(230,194,122,.5)}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -257,6 +340,8 @@ function toast(m){const t=document.createElement('div');t.className='toast';t.te
 
 let ARTS=[],BOOKS=[],DECKS=[],OWN=lsGet('sq_own',[]),MN=lsGet('sq_mn',{}),W=[],P={};
 let ST={st:{last:'',n:0},dn:{d:'',n:0},cfg:{nw:10,ss:15,off:[],hide:[]}};
+let HI=lsGet('sq_hist',{});
+function logDay(ok,nw){const t=today(),h=HI[t]||(HI[t]={a:0,ok:0,n:0});h.a++;if(ok)h.ok++;if(nw)h.n++;lsSet('sq_hist',HI)}
 function loadBody(b){if(!b)return;P=b.p||{};ST.st=b.st||ST.st;ST.dn=b.dn||ST.dn;ST.cfg=Object.assign({nw:10,ss:15,off:[],hide:[]},b.cfg||{})}
 loadBody(lsGet('sq_prog',null));
 let tm=0;function saveProg(){clearTimeout(tm);tm=setTimeout(()=>lsSet('sq_prog',{p:P,st:ST.st,dn:ST.dn,cfg:ST.cfg}),300)}
@@ -429,7 +514,7 @@ function next(){
 function answer(w,ok,hard,typo){
   busy=true;const item=Q[qi];const wasNew=!P[w.id];
   const c=item.x?P[w.id]:grade(w.id,ok,hard);
-  res.all++;if(ok)res.ok++;
+  res.all++;if(ok)res.ok++;logDay(ok,wasNew&&!item.x);
   if(!ok&&(again[w.id]=(again[w.id]||0)+1)<=2)Q.splice(Math.min(qi+3,Q.length),0,{id:w.id,mc:true,x:true});
   else if(wasNew&&!seen.has(w.id))Q.splice(Math.min(qi+4,Q.length),0,{id:w.id,x:true});
   seen.add(w.id);
@@ -514,18 +599,18 @@ $('#bulkBtn').onclick=()=>{
     const t=Date.now()+n;OWN.push({id:'u'+t+Math.random().toString(36).slice(2,6),en,uz,ipa:'',ex:'',mn:'',t});n++}
   lsSet('sq_own',OWN);rebuild();renderAll();$('#bulk').value='';toast(n+' ta so‘z qo‘shildi')};
 $('#expBtn').onclick=()=>{
-  const t=JSON.stringify({app:'soz-qutisi',v:2,own:OWN,mn:MN,p:P,st:ST.st,cfg:ST.cfg});
+  const t=JSON.stringify({app:'soz-qutisi',v:2,own:OWN,mn:MN,p:P,st:ST.st,cfg:ST.cfg,h:HI});
   const b=$('#bk');b.classList.remove('hid');b.value=t;$('#impRow').classList.add('hid');
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='soz-qutisi-zaxira-'+today()+'.json';document.body.append(a);a.click();a.remove()}catch(e){}
   navigator.clipboard.writeText(t).then(()=>toast('Nusxa olindi — Telegram “Saved Messages” ga joylab qo‘ying')).catch(()=>{b.select();toast('Matnni belgilab, nusxa oling')})};
 $('#impBtn').onclick=()=>{const b=$('#bk');b.classList.remove('hid');b.value='';b.placeholder='Zaxira matnini shu yerga joylang yoki faylni tanlang';$('#impRow').classList.remove('hid');$('#impFile').click()};
 function restore(d){if(!d||d.app!=='soz-qutisi'){toast('Bu So‘z qutisi zaxirasi emas');return}
-  OWN=d.own||[];MN=d.mn||{};P=d.p||{};if(d.st)ST.st=d.st;if(d.cfg)ST.cfg=Object.assign(ST.cfg,d.cfg);
+  OWN=d.own||[];MN=d.mn||{};P=d.p||{};if(d.st)ST.st=d.st;if(d.cfg)ST.cfg=Object.assign(ST.cfg,d.cfg);if(d.h&&typeof d.h==='object'){HI=d.h;lsSet('sq_hist',HI)}
   lsSet('sq_own',OWN);lsSet('sq_mn',MN);saveProg();rebuild();renderAll();toast('Tiklandi')}
 $('#impGo').onclick=()=>{try{restore(JSON.parse($('#bk').value))}catch(e){toast('Matn noto‘g‘ri')}};
 $('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){toast('Fayl noto‘g‘ri');return}
   if(d.app!=='soz-qutisi'){toast('Bu So‘z qutisi zaxira fayli emas');return}
-  OWN=d.own||[];MN=d.mn||{};P=d.p||{};if(d.st)ST.st=d.st;if(d.cfg)ST.cfg=Object.assign(ST.cfg,d.cfg);
+  OWN=d.own||[];MN=d.mn||{};P=d.p||{};if(d.st)ST.st=d.st;if(d.cfg)ST.cfg=Object.assign(ST.cfg,d.cfg);if(d.h&&typeof d.h==='object'){HI=d.h;lsSet('sq_hist',HI)}
   lsSet('sq_own',OWN);lsSet('sq_mn',MN);saveProg();rebuild();renderAll();toast('Tiklandi');e.target.value=''};
 
 
@@ -629,7 +714,7 @@ const A=alts(w.en);const ok=A.includes(v)||A.some(a=>a.length>5&&lev(v,a)<=1);in
 $('#tDk').onclick=()=>{if(!T.busy)tAns(false,'')};
 }
 function tAns(ok,typed){
-const T=TS;if(T.busy)return;T.busy=true;const w=T.qs[T.i].w;if(ok)T.ok++;else T.wrong.push(w);
+const T=TS;if(T.busy)return;T.busy=true;const w=T.qs[T.i].w;if(ok)T.ok++;else T.wrong.push(w);logDay(ok,false);
 $('#tDkRow')?.remove();
 const fb=document.createElement('div');fb.className='fb '+(ok?'ok':'no');
 fb.innerHTML=`<h3>${ok?'To‘g‘ri!':'Xato'}</h3><div class="w">${esc(w.en)}</div><p>${esc(w.uz)}</p>${typed&&!ok?`<p class="mut">Siz yozdingiz: ${esc(typed)}</p>`:''}
@@ -654,6 +739,80 @@ ${T.wrong.length?`<div class="rcw"><b>Xato qilingan so‘zlar (${T.wrong.length}
 <div class="row"><button id="tBack">Unitlar ro‘yxati</button><button class="pri" id="tAgain">Qayta ishlash</button></div>`;
 $('#tBack').onclick=()=>{renderTests();scrollTo(0,0)};$('#tAgain').onclick=()=>startTest(T.d.id,T.name);scrollTo(0,0)}
 
+
+/* ---------- Statistika ---------- */
+const UZM=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+const UZD=['Yak','Du','Se','Ch','Pa','Ju','Sh'];
+const dOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const fD=k=>{const d=dOf(k);return d.getDate()+'-'+UZM[d.getMonth()]};
+function dayTip(k){const h=HI[k];if(!h||!h.a)return `<b>${fD(k)}</b> · mashq qilinmagan`;
+  return `<b>${fD(k)}</b> · ${h.a} ta javob · ${Math.round(h.ok/h.a*100)}% to‘g‘ri · ${h.n} ta yangi so‘z`}
+function bestStreak(){const ks=Object.keys(HI).filter(k=>HI[k].a>0).sort();let b=0,c=0,p=null;
+  ks.forEach(k=>{const d=dOf(k);c=p&&Math.round((d-p)/DAY)===1?c+1:1;b=Math.max(b,c);p=d});
+  const cur=ST.st.last===today()||ST.st.last===yest()?ST.st.n:0;return Math.max(b,cur)}
+function allWordIds(){const m={};DECKS.forEach(d=>{const b=bookOf(d);(d.words||[]).forEach(x=>{if(x&&x.en)(m[b]=m[b]||[]).push(d.id+':'+slug(x.en))})});return m}
+function renderStats(){
+  const ids=Object.keys(P),learned=ids.length,strong=ids.filter(i=>boxOf(P[i])===5).length;
+  let A=0,O=0;Object.values(HI).forEach(h=>{A+=h.a||0;O+=h.ok||0});
+  const cur=ST.st.last===today()||ST.st.last===yest()?ST.st.n:0;
+  $('#stHero').innerHTML=[[learned,'o‘rganilgan so‘z'],[strong,'mustahkam so‘z'],[cur+' 🔥','kunlik seriya'],[bestStreak(),'eng uzun seriya'],[A,'jami javob'],[A?Math.round(O/A*100)+'%':'—','to‘g‘ri javoblar']]
+    .map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+  // 14 kun
+  const days=[];for(let i=13;i>=0;i--)days.push(ld(new Date(Date.now()-i*DAY)));
+  const mx=Math.max(1,...days.map(k=>(HI[k]||{}).a||0));
+  $('#stBars').innerHTML=days.map((k,i)=>{const a=(HI[k]||{}).a||0;return `<button role="listitem" data-k="${k}" class="${i===13?'td':''}" aria-label="${fD(k)}: ${a} ta javob"><i style="height:${a?Math.max(4,a/mx*100):0}%"></i></button>`}).join('');
+  $('#stBx').innerHTML=days.map((k,i)=>`<span>${i%2===1||i===13?dOf(k).getDate():''}</span>`).join('');
+  const sel=(k,box,tipEl)=>{box.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.k===k));$(tipEl).innerHTML=dayTip(k)};
+  $('#stBars').querySelectorAll('button').forEach(b=>{const f=()=>sel(b.dataset.k,$('#stBars'),'#stTip');b.onclick=f;b.onmouseenter=f;b.onfocus=f});
+  sel(today(),$('#stBars'),'#stTip');
+  // heatmap: 12 hafta, Dushanbadan
+  const wk=12,t0=new Date();t0.setHours(0,0,0,0);const dow=(t0.getDay()+6)%7;const start=new Date(t0-(dow+7*(wk-1))*DAY);
+  const all=[];for(let i=0;i<wk*7;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);all.push(d)}
+  const vals=all.map(d=>(HI[ld(d)]||{}).a||0),hmx=Math.max(1,...vals);
+  const lv=a=>!a?'':a<=hmx*.25?'l1':a<=hmx*.5?'l2':a<=hmx*.75?'l3':'l4';
+  const hm=$('#stHm');hm.style.setProperty('--wk',wk);
+  let h='';for(let r=0;r<7;r++){h+=`<span class="dl">${r%2===0?UZD[(r+1)%7]:''}</span>`;
+    for(let c=0;c<wk;c++){const d=all[c*7+r],k=ld(d),a=vals[c*7+r],fu=d>t0;h+=`<button data-k="${k}" class="${fu?'fu':lv(a)}" ${fu?'tabindex="-1" aria-hidden="true"':`aria-label="${fD(k)}: ${a} ta javob"`}></button>`}}
+  hm.innerHTML=h;hm.querySelectorAll('button:not(.fu)').forEach(b=>{const f=()=>sel(b.dataset.k,hm,'#stTip2');b.onclick=f;b.onmouseenter=f;b.onfocus=f});
+  // kitoblar
+  const m=allWordIds();
+  $('#stBooks').innerHTML=(BOOKS.length?BOOKS:Object.keys(m)).filter(b=>m[b]&&m[b].length).map(b=>{const L=m[b],n=L.length,st=L.filter(i=>P[i]).length,ms=L.filter(i=>boxOf(P[i])===5).length;
+    return `<div class="bk"><div class="hd">${esc(b)}<span>${st}/${n} · ${Math.round(st/n*100)}%</span></div><div class="pb" role="img" aria-label="${esc(b)}: ${ms} mustahkam, ${st-ms} o‘rganilmoqda, ${n-st} boshlanmagan">${ms?`<i class="m" style="width:${ms/n*100}%"></i>`:''}${st-ms?`<i class="s" style="width:${(st-ms)/n*100}%"></i>`:''}</div></div>`}).join('')||'<div class="empty">Lug‘at yuklanmoqda…</div>';
+  // qiyin so'zlar
+  const wm={};DECKS.forEach(d=>(d.words||[]).forEach(x=>{if(x&&x.en)wm[d.id+':'+slug(x.en)]=x}));OWN.forEach(o=>wm[o.id]=o);
+  const hard=ids.filter(i=>P[i].l>0&&wm[i]).sort((a,b)=>P[b].l-P[a].l).slice(0,5);
+  $('#stHard').innerHTML=hard.length?hard.map(i=>`<div><span><b>${esc(wm[i].en)}</b> — ${esc(wm[i].uz)}</span><span>${P[i].l} marta xato</span></div>`).join(''):'<div><span>Hozircha xato qilingan so‘z yo‘q 👏</span></div>';
+}
+
+/* ---------- Yangi yil ---------- */
+function nyOn(){const m=ST.cfg.ny||'auto';if(m!=='auto')return m==='on';const d=new Date(),mo=d.getMonth(),dd=d.getDate();return mo===11||(mo===0&&dd<=14)}
+let snowRaf=0;
+function renderNY(){
+  const on=nyOn();document.documentElement.classList.toggle('ny',on);
+  $('#nySeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ny===(ST.cfg.ny||'auto')));
+  const ban=$('#nyBan');ban.classList.toggle('hid',!on);
+  if(on){const n=new Date(),y=n.getMonth()===11?n.getFullYear()+1:n.getFullYear(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+    const left=Math.round((new Date(y,0,1)-t0)/DAY);
+    ban.innerHTML=left>0?`<div class="nyt">🎄</div><div><b>Yangi ${y}-yilgacha ${left} kun qoldi!</b><span>Yangi yilni yangi so‘zlar bilan kutib oling ✨</span></div>`
+      :`<div class="nyt">🎉</div><div><b>Yangi ${y}-yil muborak!</b><span>Yangi yilda yangi marralar — mashqni davom ettiring ✨</span></div>`}
+  snow(on)}
+function snow(on){
+  let c=$('#snow');
+  if(!on||matchMedia('(prefers-reduced-motion: reduce)').matches){if(c)c.remove();cancelAnimationFrame(snowRaf);snowRaf=0;return}
+  if(c)return;c=document.createElement('canvas');c.id='snow';c.setAttribute('aria-hidden','true');document.body.prepend(c);
+  const x=c.getContext('2d');let W2,H2,F=[];
+  const rs=()=>{const r=devicePixelRatio||1;W2=innerWidth;H2=innerHeight;c.width=W2*r;c.height=H2*r;x.setTransform(r,0,0,r,0,0);
+    const n=Math.min(90,Math.round(W2*H2/9000));while(F.length<n)F.push(mk(true));F.length=n};
+  const mk=init=>({x:Math.random()*W2,y:init?Math.random()*H2:-6,r:Math.random()*2.2+.8,v:Math.random()*.6+.35,w:Math.random()*Math.PI*2,o:Math.random()*.5+.4});
+  addEventListener('resize',rs);rs();
+  const tick=()=>{if(!document.getElementById('snow'))return;x.clearRect(0,0,W2,H2);
+    for(const f of F){f.y+=f.v;f.w+=.012;f.x+=Math.sin(f.w)*.35;if(f.y>H2+6){Object.assign(f,mk(false))}
+      x.globalAlpha=f.o;x.fillStyle='#fff';x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()}
+    snowRaf=requestAnimationFrame(tick)};
+  snowRaf=requestAnimationFrame(tick)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(snowRaf);snowRaf=0}else if(nyOn()&&$('#snow')&&!snowRaf){const c=$('#snow');c.remove();snow(true)}});
+$('#nySeg').onclick=e=>{const v=e.target.closest('[data-ny]')?.dataset.ny;if(v){ST.cfg.ny=v;saveProg();renderNY()}};
+
 /* ---------- Install ---------- */
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#instRow').classList.remove('hid')});
@@ -663,20 +822,21 @@ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('#iosTip').class
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /* ---------- Nav ---------- */
-function show(v){stopRead();if(v==='vArt')closeArt();['vHome','vPlay','vWords','vSet','vArt','vTest'].forEach(x=>$('#'+x).classList.toggle('hid',x!==v));
+function show(v){stopRead();if(v==='vArt')closeArt();['vHome','vPlay','vWords','vSet','vArt','vTest','vStat'].forEach(x=>$('#'+x).classList.toggle('hid',x!==v));
   document.querySelector('nav').classList.toggle('hid',v==='vPlay');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   $('.sig').classList.toggle('hid',v==='vPlay');renderAll();scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#goBtn').onclick=()=>{const k=$('#goBtn').dataset.k;if(k==='add'){show('vWords');edit(null)}else start(k==='extra')};
 $('#quit').onclick=()=>show('vHome');
+$('#toStat').onclick=()=>show('vStat');
 $('#addBtn').onclick=()=>edit(null);
 $('#q').oninput=renderWords;
 $('#flt').onclick=e=>{const f=e.target.dataset.f;if(!f)return;flt=f;$('#flt').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));renderWords()};
 document.addEventListener('keydown',e=>{if($('#vPlay').classList.contains('hid'))return;
   if(busy&&e.key==='Enter'&&document.activeElement!==$('#nx')){e.preventDefault();$('#nx')?.click();return}
   if(!busy&&/^[1-4]$/.test(e.key)&&document.activeElement.tagName!=='INPUT'){document.querySelectorAll('[data-o],[data-sp]')[e.key-1]?.click()}});
-function renderAll(){renderHome();if(!$('#vTest').classList.contains('hid')&&!TS.on)renderTests();if(!$('#vArt').classList.contains('hid'))renderArts();if(!$('#vWords').classList.contains('hid'))renderWords();renderSet()}
+function renderAll(){renderHome();renderNY();if(!$('#vStat').classList.contains('hid'))renderStats();if(!$('#vTest').classList.contains('hid')&&!TS.on)renderTests();if(!$('#vArt').classList.contains('hid'))renderArts();if(!$('#vWords').classList.contains('hid'))renderWords();renderSet()}
 
 /* ---------- Boot ---------- */
 setTimeout(()=>{const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),600)},900);
