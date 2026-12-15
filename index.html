@@ -295,7 +295,7 @@ nav{background:rgba(10,19,48,.95);border-color:#26345f}nav .on{color:#e6c27a}
 .sig a{color:#e6c27a}
 .stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.wrap,nav{position:relative;z-index:1}nav{position:fixed}
 .stars circle{animation:tw 4s ease-in-out infinite}@keyframes tw{50%{opacity:.35}}
-#bookSeg{margin:4px 0 0}#bookSeg button{font-size:14px;padding:8px 8px;line-height:1.2;white-space:nowrap}#bookSeg .on{background:var(--acc);color:#1a1405;border-color:var(--acc)}
+#bookSeg{margin:4px 0 0;flex-wrap:wrap}#bookSeg button{flex:1 1 auto;font-size:14px;padding:8px 8px;line-height:1.2;white-space:nowrap}#bookSeg .on{background:var(--acc);color:#1a1405;border-color:var(--acc)}
 #splash{position:fixed;inset:0;z-index:50;background:#0a1330;display:grid;place-items:center;transition:opacity .5s}#splash img{width:150px;height:150px;border-radius:50%;border:3px solid #d9a441;box-shadow:0 0 40px rgba(217,164,65,.35)}#splash.out{opacity:0;pointer-events:none}
 </style>
 <style id="nyTheme">
@@ -417,7 +417,7 @@ function start(extra){
 const wordOf=id=>W.find(w=>w.id===id);
 const core=s=>s.toLowerCase().replace(/^to /,'').trim();
 const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
-const isIelts=w=>/^ielts/.test(w.id);
+const isIelts=w=>/^(ielts|coll)/.test(w.id);
 /* IELTS 7–8: yozish yo‘q — 3 variantdan to‘g‘ri yozilishini tanlash */
 function misspell(word){
   const parts=word.split(' ');let k=0;parts.forEach((p,i)=>{if(p.length>parts[k].length)k=i});
@@ -520,7 +520,7 @@ function answer(w,ok,hard,typo){
   seen.add(w.id);
   const fb=document.createElement('div');fb.className='fb '+(ok?'ok':'no');
   fb.innerHTML=`<h3>${ok?(hard?'To‘g‘ri, lekin qiynaldingiz':'To‘g‘ri!'):'Xato — eslab qoling'}</h3>
-  <div class="w">${esc(w.en)} <span class="mut">${w.pos?esc(w.pos)+'. ':''}${esc(w.ipa||'')}</span></div><p>${esc(w.uz)}</p>${w.def?`<p class="mut">= ${esc(w.def)}</p>`:''}
+  <div class="w">${esc(w.en)} <span class="mut">${w.pos?esc(w.pos)+'. ':''}${esc(w.ipa||'')}</span></div><p>${esc(w.uz)}</p>${w.def?`<p class="mut">${/^coll/.test(w.id)?'Sinonim: ':'= '}${esc(w.def)}</p>`:''}
   ${typo?`<p class="mut">Siz yozdingiz: ${esc(typo)}</p>`:''}${w.ex?`<p class="ex">${esc(w.ex)}</p>`:''}${w.mn?`<p class="mn">${esc(w.mn)}</p>`:''}
   ${c&&c.l>=4?'<p class="mut">Bu so‘z “qaysar” — So‘zlar bo‘limida unga assotsiatsiya yozib qo‘ying.</p>':''}
   <div class="row"><button class="spk" data-s2 style="flex:none">${SPK}</button><button class="pri" id="nx">Keyingi</button></div>`;
@@ -664,7 +664,7 @@ function readArt(a){
   speechSynthesis.cancel();step()}
 
 /* ---------- Unit testlari ---------- */
-const TBOOKS=['A1','A2'];
+const TBOOKS=['A1','A2','Collocations'];
 let TR=lsGet('sq_tests',{}),TS={on:false};
 const tbk=()=>TBOOKS.includes(ST.cfg.tbook)?ST.cfg.tbook:(TBOOKS.includes(curBook())?curBook():TBOOKS[0]);
 function tShowNav(v){document.querySelector('nav').classList.toggle('hid',!v);$('.sig').classList.toggle('hid',!v)}
