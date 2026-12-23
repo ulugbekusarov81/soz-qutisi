@@ -428,7 +428,7 @@ function totalWords(){let n=0;DECKS.forEach(d=>n+=(d.words||[]).length);return n
 function hero(kind){return `<div class="hero"><span class="hbadge">${kind==='cloud'?'🔔 Muhim yangilik':'✨ Bepul · har kuni 10 daqiqa'}</span>
   <h1 id="prfH" class="htitle">Kuniga 10 ta so‘z —<br><span>1 yilda 3 650 ta!</span></h1>
   <p class="hsub">Ingliz tilida gapira olmaslikning sababi grammatika emas — <b>so‘z yetishmasligi</b>. So‘z qutisi so‘zlarni aynan unutayotgan paytingizda qayta eslatadi, shuning uchun ular xotirada qoladi.</p>
-  <div class="hstats"><div><b>${totalWords()}</b><span>so‘z va ibora</span></div><div><b>5</b><span>ta kitob</span></div><div><b>☁️</b><span>hech qachon yo‘qolmaydi</span></div></div></div>`}
+  <div class="hstats"><div><b>${totalWords()}</b><span>so‘z va ibora</span></div><div><b>${BOOKS.length||6}</b><span>ta kitob</span></div><div><b>☁️</b><span>hech qachon yo‘qolmaydi</span></div></div></div>`}
 function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&!needCloud()&&(sessionStorage.getItem('sq_ok')===LOADED||(L.length===1&&!ME()?.pin));
   $('#prfX').classList.toggle('hid',!canClose);
   if(prfMode==='list'){
@@ -818,7 +818,7 @@ function readArt(a){
   speechSynthesis.cancel();step()}
 
 /* ---------- Unit testlari ---------- */
-const TBOOKS=['A1','A2','Collocations'];
+const TBOOKS=['A1','A2','Collocations','C1 Achiever (B2–C1)'];
 let TR=lsGet('sq_tests',{}),TS={on:false};
 const tbk=()=>TBOOKS.includes(ST.cfg.tbook)?ST.cfg.tbook:(TBOOKS.includes(curBook())?curBook():TBOOKS[0]);
 function tShowNav(v){document.querySelector('nav').classList.toggle('hid',!v);$('.sig').classList.toggle('hid',!v)}
