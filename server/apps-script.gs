@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 // So‘z qutisi — bulutga saqlash (Google Apps Script + Google Sheets).
 // ulugbek_english1 · t.me/actual_english0
 // O‘rnatish: Google Sheets'da yangi jadval → Kengaytmalar → Apps Script → shu kodni joylang →
