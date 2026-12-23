@@ -500,7 +500,7 @@ function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&!needCl
     <input id="pPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN kod">
     <div class="row"><button class="pri" id="pGo">Kirish</button><button id="pBack">Orqaga</button></div><p class="mut" id="pErr"></p>`;
     const go=async()=>{const v=$('#pPin').value.trim();if(await pinHash(p.id,v)===p.pin)enter(p.id);else{$('#pErr').textContent='PIN noto‘g‘ri. Qayta urinib ko‘ring.';$('#pPin').value='';$('#pPin').focus()}};
-    $('#pGo').onclick=go;$('#pPin').onkeydown=e=>{if(e.key==='Enter')go()};$('#pBack').onclick=()=>openPrf('list');setTimeout(()=>$('#pPin').focus(),50);
+    $('#pGo').onclick=go;$('#pPin').onkeydown=e=>{if(e.key==='Enter')go()};$('#pBack').onclick=()=>openPrf('list');setTimeout(()=>$('#pPin').focus({preventScroll:true}),50);setTimeout(()=>{$('#prf').scrollTop=0},70);
   }else if(prfMode==='new'){const first=!L.length;
     b.innerHTML=(first?hero('new')+`<h2 class="hform">Profilingizni oching — 30 soniya</h2><p class="mut">Login va PIN bilan istalgan telefondan kirasiz, natijalaringiz doim siz bilan.</p>`:`<h1 id="prfH">Yangi profil</h1><p class="mut">Telefondan bir nechta o‘quvchi foydalansa, har biri o‘z profilini ochsin.</p>`)+`
     <label class="mut" for="pName">Ism va familiya</label><input id="pName" maxlength="40" autocomplete="name">
@@ -515,7 +515,7 @@ function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&!needCl
         try{const r=await api({a:'check',u:lg});if(!r.ok||!r.free)return err('Bu login band. Boshqasini tanlang yoki “Menda profil bor” orqali kiring.')}catch(e){return err('Internet yo‘q — keyinroq urinib ko‘ring.')}
         me.login=lg;me.key=await cloudKey(lg,pin)}
       rawSet(pkey('sq_name',id),JSON.stringify(name));PRF.list.push(me);savePRF();sessionStorage.setItem('sq_lvup','1');enter(id)};
-    if($('#pBack'))$('#pBack').onclick=()=>openPrf('list');if($('#pLog'))$('#pLog').onclick=()=>openPrf('login');setTimeout(()=>$('#pName').focus(),50);
+    if($('#pBack'))$('#pBack').onclick=()=>openPrf('list');if($('#pLog'))$('#pLog').onclick=()=>openPrf('login');setTimeout(()=>$('#pName').focus({preventScroll:true}),50);setTimeout(()=>{$('#prf').scrollTop=0},70);
   }else if(prfMode==='cloud'){const me=ME(),n=Object.keys(P).length;
     b.innerHTML=hero('cloud')+`<div class="must">🔒 <b>Endi So‘z qutisidan faqat profil bilan foydalanish mumkin.</b> Profil ochmasangiz, ilovani ishlata olmaysiz.</div>
     ${n?`<p class="keep">✅ Hozirgacha <b>${n} ta so‘z</b> ustida ishlagansiz — ularning hammasi yangi profilingizga o‘tadi, hech narsa yo‘qolmaydi.</p>`:''}
@@ -529,7 +529,7 @@ function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&!needCl
       try{const r=await api({a:'check',u:lg});if(!r.ok||!r.free){$('#pGo').disabled=false;return err('Bu login band. Boshqasini tanlang yoki “Menda profil bor” orqali kiring.')}}catch(e){$('#pGo').disabled=false;return err('Internet yo‘q — internetni yoqib, qayta urinib ko‘ring.')}
       Object.assign(me,{name,login:lg,key:await cloudKey(lg,pin),pin:await pinHash(me.id,pin),u:Date.now()});savePRF();rawSet(pkey('sq_name',me.id),JSON.stringify(name));
       const ok=await push();sessionStorage.setItem('sq_ok',me.id);closePrf();renderAll();fxLvUp();toast(ok?'🎉 Profil ochildi, natijalaringiz saqlandi':'Profil ochildi. Internet ulanganda bulutga saqlanadi')};
-    $('#pLog').onclick=()=>openPrf('login');if($('#pBack'))$('#pBack').onclick=()=>openPrf('list');setTimeout(()=>$('#pName').value?$('#pLogin').focus():$('#pName').focus(),50);
+    $('#pLog').onclick=()=>openPrf('login');if($('#pBack'))$('#pBack').onclick=()=>openPrf('list');setTimeout(()=>$('#pName').value?$('#pLogin').focus({preventScroll:true}):$('#pName').focus({preventScroll:true}),50);setTimeout(()=>{$('#prf').scrollTop=0},70);
   }else if(prfMode==='login'){
     b.innerHTML=`<h1 id="prfH">Profilimga kirish</h1><p class="mut">Boshqa telefonda ochgan login va PIN kodingizni yozing — so‘zlaringiz shu yerga ko‘chadi.</p>
     <label class="mut" for="pLogin">Login</label><input id="pLogin" maxlength="30" autocapitalize="none" autocomplete="username">
@@ -543,7 +543,7 @@ function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&!needCl
       const old=PRF.list.find(p=>p.login===lg),id=old?old.id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
       const me=old||{id,t:Date.now()};Object.assign(me,{name:r.name||d.name||lg,login:lg,key,pin:await pinHash(id,pin),u:r.t,su:r.t});
       writeSnap(id,d);if(!old)PRF.list.push(me);savePRF();if(id===LOADED){LOCK=true;sessionStorage.setItem('sq_ok',id);location.reload()}else enter(id)};
-    $('#pBack').onclick=()=>openPrf(gateMode()==='list'?'list':gateMode());setTimeout(()=>$('#pLogin').focus(),50);
+    $('#pBack').onclick=()=>openPrf(gateMode()==='list'?'list':gateMode());setTimeout(()=>$('#pLogin').focus({preventScroll:true}),50);setTimeout(()=>{$('#prf').scrollTop=0},70);
   }}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
 
