@@ -493,7 +493,7 @@ let ARTS=[],BOOKS=[],DECKS=[],OWN=lsGet('sq_own',[]),MN=lsGet('sq_mn',{}),W=[],P
 let ST={st:{last:'',n:0},dn:{d:'',n:0},cfg:{nw:30,ss:30,off:[],hide:[]}};
 let HI=lsGet('sq_hist',{});
 function logDay(ok,nw){const t=today(),h=HI[t]||(HI[t]={a:0,ok:0,n:0});h.a++;if(ok)h.ok++;if(nw)h.n++;lsSet('sq_hist',HI)}
-function loadBody(b){if(!b)return;P=b.p||{};ST.st=b.st||ST.st;ST.dn=b.dn||ST.dn;ST.cfg=Object.assign({nw:30,ss:30,off:[],hide:[]},b.cfg||{});
+function loadBody(b){if(!b)return;P=b.p||{};ST.st=b.st||ST.st;ST.dn=b.dn||ST.dn;ST.cfg=Object.assign({nw:30,ss:30,off:[],hide:[]},b.cfg||{});{const RN={'A1':'STM A1','A2':'STM A2'};if(RN[ST.cfg.book])ST.cfg.book=RN[ST.cfg.book];if(RN[ST.cfg.tbook])ST.cfg.tbook=RN[ST.cfg.tbook];}
   /* kamida 30, ko‘pi bilan 50 (eski 5–25 sozlamalar 30 ga ko‘tariladi) */
   ST.cfg.nw=Math.min(50,Math.max(30,+ST.cfg.nw||30));ST.cfg.ss=Math.min(50,Math.max(30,+ST.cfg.ss||30))}
 loadBody(lsGet('sq_prog',null));
@@ -820,7 +820,7 @@ function readArt(a){
   speechSynthesis.cancel();step()}
 
 /* ---------- Unit testlari ---------- */
-const TBOOKS=['A1','A2','Collocations','C1 Achiever (B2–C1)'];
+const TBOOKS=['STM A1','STM A2','Collocations','C1 Achiever (B2–C1)'];
 let TR=lsGet('sq_tests',{}),TS={on:false};
 const tbk=()=>TBOOKS.includes(ST.cfg.tbook)?ST.cfg.tbook:(TBOOKS.includes(curBook())?curBook():TBOOKS[0]);
 function tShowNav(v){document.querySelector('nav').classList.toggle('hid',!v);$('.sig').classList.toggle('hid',!v)}
