@@ -50,6 +50,20 @@ h2{font-size:22px;margin:22px 0 10px;font-weight:800}
 body.lockd{overflow:hidden}
 .who{min-height:36px;padding:6px 12px;border-radius:20px;font-size:14px;margin-left:auto;align-self:flex-start;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .warn{border:1.5px solid var(--acc)}
+.hero{position:relative;overflow:hidden;margin:14px 0 18px;padding:20px 18px 18px;border-radius:22px;background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 60%),radial-gradient(90% 80% at 100% 100%,color-mix(in srgb,var(--tea) 35%,transparent),transparent 60%),var(--soft);border:1.5px solid color-mix(in srgb,var(--acc) 45%,var(--line));animation:hIn .6s ease-out both}
+.hbadge{display:inline-block;font-size:13px;font-weight:800;padding:5px 11px;border-radius:20px;background:var(--acc);color:#fff;animation:hPulse 2.2s ease-in-out infinite}
+.htitle{font-size:clamp(30px,8.5vw,42px);line-height:1.05;margin:12px 0 10px;letter-spacing:-.5px}
+.htitle span{background:linear-gradient(90deg,var(--acc),#f5b83d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hsub{margin:0 0 14px;font-size:16px}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hstats div{background:var(--bg);border-radius:14px;padding:9px 8px;text-align:center;border:1px solid var(--line)}
+.hstats b{display:block;font-size:20px;line-height:1.2}.hstats span{font-size:12px;color:var(--mut);font-weight:700}
+.hform{margin:6px 0 2px}
+.must{background:color-mix(in srgb,var(--acc) 16%,var(--bg));border:1.5px solid var(--acc);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.keep{background:color-mix(in srgb,var(--ok) 14%,var(--bg));border-radius:12px;padding:10px 12px;margin:0 0 6px}
+.prfIn .pri{font-size:18px}
+@keyframes hIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes hPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .mini{min-height:32px;padding:4px 10px;font-size:13px;margin-top:6px}
 </style>
 <div id="prf" class="prf hid" role="dialog" aria-modal="true" aria-labelledby="prfH"><div class="prfIn"><button id="prfX" class="prfX hid" aria-label="Yopish">✕</button><img src="logo.jpg" alt="" class="logo"><div id="prfBody"></div></div></div>
@@ -392,8 +406,8 @@ async function api(o,post){if(!cloudOn())throw new Error('off');
 function counts(){let n=0,m=0;for(const k in P){n++;const c=P[k];if(c&&c.i>=10)m++}return {n,m}}
 let syT=0;function syncSoon(){const me=ME();if(!cloudOn()||!me||!me.login||LOCK)return;clearTimeout(syT);syT=setTimeout(push,4000)}
 function putBody(){const me=ME();return {a:'put',u:me.login,k:me.key,t:me.u||Date.now(),name:me.name,...counts(),d:JSON.stringify(snap())}}
-async function push(){const me=ME();if(!cloudOn()||!me||!me.login)return;clearTimeout(syT);
-  try{const r=await api(putBody(),true);if(r.ok){me.su=Math.max(me.u||0,r.t||0);savePRF();renderSync()}else if(r.e==='pin')toast('Bulut: PIN mos kelmadi')}catch(e){}}
+async function push(){const me=ME();if(!cloudOn()||!me||!me.login)return false;clearTimeout(syT);
+  try{const r=await api(putBody(),true);if(r.ok){me.su=Math.max(me.u||0,r.t||0);savePRF();renderSync();return true}else if(r.e==='pin')toast('Bulut: PIN mos kelmadi')}catch(e){}return false}
 function pushBeacon(){const me=ME();if(!cloudOn()||!me||!me.login||!((me.u||0)>(me.su||0)))return;
   try{navigator.sendBeacon(SYNC_URL,new Blob([JSON.stringify(putBody())],{type:'text/plain'}))}catch(e){}}
 async function pull(){const me=ME();if(!cloudOn()||!me||!me.login)return;
@@ -404,11 +418,18 @@ async function pull(){const me=ME();if(!cloudOn()||!me||!me.login)return;
 
 /* --- profil oynasi --- */
 let prfMode='list',prfArg='';
+const needCloud=()=>cloudOn()&&!(ME()&&ME().login);   /* profil (login + PIN) majburiy */
+const gateMode=()=>!LOADED?'new':needCloud()?'cloud':'list';
 function openPrf(mode,arg){prfMode=mode||'list';prfArg=arg||'';renderPrf();$('#prf').classList.remove('hid');document.body.classList.add('lockd')}
-function closePrf(){$('#prf').classList.add('hid');document.body.classList.remove('lockd')}
-function enter(id){sessionStorage.setItem('sq_ok',id);if(id===LOADED){closePrf();return}
+function closePrf(){if(!LOADED||needCloud()){openPrf(gateMode());return}$('#prf').classList.add('hid');document.body.classList.remove('lockd')}
+function enter(id){sessionStorage.setItem('sq_ok',id);if(id===LOADED){if(needCloud())openPrf('cloud');else closePrf();return}
   saveNow();LOCK=true;PRF.cur=id;savePRF();location.reload()}
-function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&(sessionStorage.getItem('sq_ok')===LOADED||(L.length===1&&!ME()?.pin));
+function totalWords(){let n=0;DECKS.forEach(d=>n+=(d.words||[]).length);return n>500?(Math.floor(n/100)*100).toLocaleString('ru-RU').replace(/\u00a0/g,' ')+'+':'3 000+'}
+function hero(kind){return `<div class="hero"><span class="hbadge">${kind==='cloud'?'🔔 Muhim yangilik':'✨ Bepul · har kuni 10 daqiqa'}</span>
+  <h1 id="prfH" class="htitle">Kuniga 10 ta so‘z —<br><span>1 yilda 3 650 ta!</span></h1>
+  <p class="hsub">Ingliz tilida gapira olmaslikning sababi grammatika emas — <b>so‘z yetishmasligi</b>. So‘z qutisi so‘zlarni aynan unutayotgan paytingizda qayta eslatadi, shuning uchun ular xotirada qoladi.</p>
+  <div class="hstats"><div><b>${totalWords()}</b><span>so‘z va ibora</span></div><div><b>5</b><span>ta kitob</span></div><div><b>☁️</b><span>hech qachon yo‘qolmaydi</span></div></div></div>`}
+function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&!needCloud()&&(sessionStorage.getItem('sq_ok')===LOADED||(L.length===1&&!ME()?.pin));
   $('#prfX').classList.toggle('hid',!canClose);
   if(prfMode==='list'){
     b.innerHTML=`<h1 id="prfH">Kim mashq qiladi?</h1><p class="mut">Har kim o‘z ismini tanlasin — yodlagan so‘zlari va natijalari alohida saqlanadi.</p>
@@ -423,12 +444,12 @@ function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&(sessio
     const go=async()=>{const v=$('#pPin').value.trim();if(await pinHash(p.id,v)===p.pin)enter(p.id);else{$('#pErr').textContent='PIN noto‘g‘ri. Qayta urinib ko‘ring.';$('#pPin').value='';$('#pPin').focus()}};
     $('#pGo').onclick=go;$('#pPin').onkeydown=e=>{if(e.key==='Enter')go()};$('#pBack').onclick=()=>openPrf('list');setTimeout(()=>$('#pPin').focus(),50);
   }else if(prfMode==='new'){const first=!L.length;
-    b.innerHTML=`<h1 id="prfH">${first?'Xush kelibsiz!':'Yangi profil'}</h1><p class="mut">${first?'Ismingizni yozing — yodlagan so‘zlaringiz va natijalaringiz shu profilda saqlanadi.':'Telefondan bir nechta o‘quvchi foydalansa, har biri o‘z profilini ochsin.'}</p>
+    b.innerHTML=(first?hero('new')+`<h2 class="hform">Profilingizni oching — 30 soniya</h2><p class="mut">Login va PIN bilan istalgan telefondan kirasiz, natijalaringiz doim siz bilan.</p>`:`<h1 id="prfH">Yangi profil</h1><p class="mut">Telefondan bir nechta o‘quvchi foydalansa, har biri o‘z profilini ochsin.</p>`)+`
     <label class="mut" for="pName">Ism va familiya</label><input id="pName" maxlength="40" autocomplete="name">
     ${cloudOn()?`<label class="mut" for="pLogin">Login (lotin harf va raqam, masalan: ali_07)</label><input id="pLogin" maxlength="30" autocapitalize="none" autocomplete="username">`:''}
     <label class="mut" for="pPin">PIN kod — 4 raqam ${cloudOn()?'(boshqa telefondan kirish uchun kerak)':'(ixtiyoriy: boshqalar profilingizni ochmasin)'}</label>
     <input id="pPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
-    <div class="row"><button class="pri" id="pGo">${first?'Boshlash':'Yaratish'}</button>${first?(cloudOn()?'<button id="pLog">☁️ Menda profil bor</button>':''):'<button id="pBack">Orqaga</button>'}</div><p class="mut" id="pErr"></p>`;
+    <div class="row"><button class="pri" id="pGo">${first?'🚀 Boshlash':'Yaratish'}</button>${cloudOn()?'<button id="pLog">☁️ Menda profil bor</button>':''}${first?'':'<button id="pBack">Orqaga</button>'}</div><p class="mut" id="pErr"></p>`;
     $('#pGo').onclick=async()=>{const name=$('#pName').value.trim(),pin=$('#pPin').value.trim(),err=t=>$('#pErr').textContent=t;
       if(name.length<2)return err('Ismingizni yozing.');if(pin&&!/^\d{4,8}$/.test(pin))return err('PIN faqat raqamlardan iborat bo‘lsin (4 ta).');
       const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),me={id,name,pin:pin?await pinHash(id,pin):'',t:Date.now(),u:Date.now()};
@@ -437,6 +458,20 @@ function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&(sessio
         me.login=lg;me.key=await cloudKey(lg,pin)}
       rawSet(pkey('sq_name',id),JSON.stringify(name));PRF.list.push(me);savePRF();enter(id)};
     if($('#pBack'))$('#pBack').onclick=()=>openPrf('list');if($('#pLog'))$('#pLog').onclick=()=>openPrf('login');setTimeout(()=>$('#pName').focus(),50);
+  }else if(prfMode==='cloud'){const me=ME(),n=Object.keys(P).length;
+    b.innerHTML=hero('cloud')+`<div class="must">🔒 <b>Endi So‘z qutisidan faqat profil bilan foydalanish mumkin.</b> Profil ochmasangiz, ilovani ishlata olmaysiz.</div>
+    ${n?`<p class="keep">✅ Hozirgacha <b>${n} ta so‘z</b> ustida ishlagansiz — ularning hammasi yangi profilingizga o‘tadi, hech narsa yo‘qolmaydi.</p>`:''}
+    <label class="mut" for="pName">Ism va familiya</label><input id="pName" maxlength="40" autocomplete="name" value="${esc(me.name==='Mening profilim'?'':me.name)}">
+    <label class="mut" for="pLogin">Login (lotin harf va raqam, masalan: ali_07)</label><input id="pLogin" maxlength="30" autocapitalize="none" autocomplete="username">
+    <label class="mut" for="pPin">PIN kod — 4 raqam (boshqa telefondan kirish uchun kerak)</label><input id="pPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
+    <div class="row"><button class="pri" id="pGo">🚀 Profilni ochish</button><button id="pLog">☁️ Menda profil bor</button>${L.length>1?'<button id="pBack">Boshqa profil</button>':''}</div><p class="mut" id="pErr"></p>`;
+    $('#pGo').onclick=async()=>{const name=$('#pName').value.trim(),pin=$('#pPin').value.trim(),lg=normLogin($('#pLogin').value),err=t=>$('#pErr').textContent=t;
+      if(name.length<2)return err('Ismingizni yozing.');if(!okLogin(lg))return err('Login 3–30 ta lotin harf yoki raqam bo‘lsin.');if(!/^\d{4,8}$/.test(pin))return err('PIN kod 4 ta raqam bo‘lsin.');
+      $('#pGo').disabled=true;err('Tekshirilmoqda…');
+      try{const r=await api({a:'check',u:lg});if(!r.ok||!r.free){$('#pGo').disabled=false;return err('Bu login band. Boshqasini tanlang yoki “Menda profil bor” orqali kiring.')}}catch(e){$('#pGo').disabled=false;return err('Internet yo‘q — internetni yoqib, qayta urinib ko‘ring.')}
+      Object.assign(me,{name,login:lg,key:await cloudKey(lg,pin),pin:await pinHash(me.id,pin),u:Date.now()});savePRF();rawSet(pkey('sq_name',me.id),JSON.stringify(name));
+      const ok=await push();sessionStorage.setItem('sq_ok',me.id);closePrf();renderAll();toast(ok?'🎉 Profil ochildi, natijalaringiz saqlandi':'Profil ochildi. Internet ulanganda bulutga saqlanadi')};
+    $('#pLog').onclick=()=>openPrf('login');if($('#pBack'))$('#pBack').onclick=()=>openPrf('list');setTimeout(()=>$('#pName').value?$('#pLogin').focus():$('#pName').focus(),50);
   }else if(prfMode==='login'){
     b.innerHTML=`<h1 id="prfH">Profilimga kirish</h1><p class="mut">Boshqa telefonda ochgan login va PIN kodingizni yozing — so‘zlaringiz shu yerga ko‘chadi.</p>
     <label class="mut" for="pLogin">Login</label><input id="pLogin" maxlength="30" autocapitalize="none" autocomplete="username">
@@ -450,7 +485,7 @@ function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&(sessio
       const old=PRF.list.find(p=>p.login===lg),id=old?old.id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
       const me=old||{id,t:Date.now()};Object.assign(me,{name:r.name||d.name||lg,login:lg,key,pin:await pinHash(id,pin),u:r.t,su:r.t});
       writeSnap(id,d);if(!old)PRF.list.push(me);savePRF();if(id===LOADED){LOCK=true;sessionStorage.setItem('sq_ok',id);location.reload()}else enter(id)};
-    $('#pBack').onclick=()=>openPrf(PRF.list.length?'list':'new');setTimeout(()=>$('#pLogin').focus(),50);
+    $('#pBack').onclick=()=>openPrf(gateMode()==='list'?'list':gateMode());setTimeout(()=>$('#pLogin').focus(),50);
   }}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
 
@@ -1010,7 +1045,7 @@ $('#cloudBtn').onclick=async()=>{const me=ME();if(!me||!cloudOn())return;const l
 /* ---------- Boot ---------- */
 setTimeout(()=>{const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),600)},900);
 {const c=lsGet('sq_decks_cache',null);if(Array.isArray(c))DECKS=c;else if(c){DECKS=c.d||[];BOOKS=c.b||[];ARTS=c.a||[]}}rebuild();renderAll();renderWarn();
-if(!LOADED)openPrf('new');else if((PRF.list.length>1||ME()?.pin)&&sessionStorage.getItem('sq_ok')!==LOADED)openPrf('list');
+if(!LOADED)openPrf('new');else if(needCloud())openPrf((PRF.list.length>1&&sessionStorage.getItem('sq_ok')!==LOADED)?'list':'cloud');else if((PRF.list.length>1||ME()?.pin)&&sessionStorage.getItem('sq_ok')!==LOADED)openPrf('list');
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 pull();
 fetch('words.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
