@@ -428,7 +428,7 @@ function totalWords(){let n=0;DECKS.forEach(d=>n+=(d.words||[]).length);return n
 function hero(kind){return `<div class="hero"><span class="hbadge">${kind==='cloud'?'🔔 Muhim yangilik':'✨ Bepul · har kuni 10 daqiqa'}</span>
   <h1 id="prfH" class="htitle">Kuniga 10 ta so‘z —<br><span>1 yilda 3 650 ta!</span></h1>
   <p class="hsub">Ingliz tilida gapira olmaslikning sababi grammatika emas — <b>so‘z yetishmasligi</b>. So‘z qutisi so‘zlarni aynan unutayotgan paytingizda qayta eslatadi, shuning uchun ular xotirada qoladi.</p>
-  <div class="hstats"><div><b>${totalWords()}</b><span>so‘z va ibora</span></div><div><b>${BOOKS.length||6}</b><span>ta kitob</span></div><div><b>☁️</b><span>hech qachon yo‘qolmaydi</span></div></div></div>`}
+  <div class="hstats"><div><b id="hW">${totalWords()}</b><span>so‘z va ibora</span></div><div><b id="hB">${BOOKS.length||6}</b><span>ta kitob</span></div><div><b>☁️</b><span>hech qachon yo‘qolmaydi</span></div></div></div>`}
 function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&!needCloud()&&(sessionStorage.getItem('sq_ok')===LOADED||(L.length===1&&!ME()?.pin));
   $('#prfX').classList.toggle('hid',!canClose);
   if(prfMode==='list'){
@@ -1050,6 +1050,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().ca
 pull();
 fetch('words.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   DECKS=(Array.isArray(d.decks)?d.decks:[]).filter(x=>x&&x.id&&x.name);ARTS=(Array.isArray(d.articles)?d.articles:[]).filter(x=>x&&x.id&&Array.isArray(x.p));BOOKS=Array.isArray(d.books)&&d.books.length?d.books.map(String):[...new Set(DECKS.map(x=>x.book||''))];lsSet('sq_decks_cache',{d:DECKS,b:BOOKS,a:ARTS});
+  if($('#hW'))$('#hW').textContent=totalWords();if($('#hB'))$('#hB').textContent=BOOKS.length;
   if($('#vPlay').classList.contains('hid')){rebuild();renderAll()}else rebuild();
 }).catch(()=>{if(!DECKS.length){const n=$('#loadNote');n.textContent='Lug‘at to‘plamlari yuklanmadi — internetni tekshiring. O‘z so‘zlaringiz bilan mashq qilishingiz mumkin.';n.classList.remove('hid')}});
 }
