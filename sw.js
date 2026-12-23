@@ -1,5 +1,5 @@
 // So'z qutisi — offline ishlashi uchun. ulugbek_english1 · t.me/actual_english0
-const C='sq-v14';
+const C='sq-v15';
 const SHELL=['icon-maskable.png','./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','logo.jpg','words.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

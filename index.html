@@ -183,10 +183,10 @@ body.lockd{overflow:hidden}
 <p class="mut" id="voiceNote"></p>
 <div class="row"><button id="voiceTest">🔊 Sinab ko‘rish: “Good morning, how are you?”</button></div>
 <h2>Kuniga yangi so‘z</h2>
-  <div class="seg" id="nwSeg"><button data-n="5">5</button><button data-n="10">10</button><button data-n="15">15</button><button data-n="20">20</button></div>
-  <p class="mut">Ko‘p yangi so‘z — keyingi kunlarda ko‘p takrorlash. 10 ta yaxshi o‘rtacha.</p>
+  <div class="seg" id="nwSeg"><button data-n="30">30</button><button data-n="40">40</button><button data-n="50">50</button></div>
+  <p class="mut">Ko‘p yangi so‘z — keyingi kunlarda ko‘p takrorlash. 30 ta yaxshi boshlanish.</p>
   <h2>Bir sessiyada</h2>
-  <div class="seg" id="ssSeg"><button data-s="10">10</button><button data-s="15">15</button><button data-s="25">25</button></div>
+  <div class="seg" id="ssSeg"><button data-s="30">30</button><button data-s="40">40</button><button data-s="50">50</button></div>
   <h2>O‘z so‘zlaringizni qo‘shish</h2>
   <p class="mut">Har qatorga bitta: <b>so‘z - tarjima</b>. Masalan: <i>reluctant - istamay, majburan</i>. Ular “Mening so‘zlarim” to‘plamiga tushadi.</p>
   <textarea id="bulk" rows="5" placeholder="reluctant - istamay&#10;to afford - qurbi yetmoq"></textarea>
@@ -425,8 +425,8 @@ function closePrf(){if(!LOADED||needCloud()){openPrf(gateMode());return}$('#prf'
 function enter(id){sessionStorage.setItem('sq_ok',id);if(id===LOADED){if(needCloud())openPrf('cloud');else closePrf();return}
   saveNow();LOCK=true;PRF.cur=id;savePRF();location.reload()}
 function totalWords(){let n=0;DECKS.forEach(d=>n+=(d.words||[]).length);return n>500?(Math.floor(n/100)*100).toLocaleString('ru-RU').replace(/\u00a0/g,' ')+'+':'3 000+'}
-function hero(kind){return `<div class="hero"><span class="hbadge">${kind==='cloud'?'🔔 Muhim yangilik':'✨ Bepul · har kuni 10 daqiqa'}</span>
-  <h1 id="prfH" class="htitle">Kuniga 10 ta so‘z —<br><span>1 yilda 3 650 ta!</span></h1>
+function hero(kind){return `<div class="hero"><span class="hbadge">${kind==='cloud'?'🔔 Muhim yangilik':'✨ Bepul · har kuni 20 daqiqa'}</span>
+  <h1 id="prfH" class="htitle">Kuniga 30 ta so‘z —<br><span>1 yilda 10 950 ta!</span></h1>
   <p class="hsub">Ingliz tilida gapira olmaslikning sababi grammatika emas — <b>so‘z yetishmasligi</b>. So‘z qutisi so‘zlarni aynan unutayotgan paytingizda qayta eslatadi, shuning uchun ular xotirada qoladi.</p>
   <div class="hstats"><div><b id="hW">${totalWords()}</b><span>so‘z va ibora</span></div><div><b id="hB">${BOOKS.length||6}</b><span>ta kitob</span></div><div><b>☁️</b><span>hech qachon yo‘qolmaydi</span></div></div></div>`}
 function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&!needCloud()&&(sessionStorage.getItem('sq_ok')===LOADED||(L.length===1&&!ME()?.pin));
@@ -490,10 +490,12 @@ function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&!needCl
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
 
 let ARTS=[],BOOKS=[],DECKS=[],OWN=lsGet('sq_own',[]),MN=lsGet('sq_mn',{}),W=[],P={};
-let ST={st:{last:'',n:0},dn:{d:'',n:0},cfg:{nw:10,ss:15,off:[],hide:[]}};
+let ST={st:{last:'',n:0},dn:{d:'',n:0},cfg:{nw:30,ss:30,off:[],hide:[]}};
 let HI=lsGet('sq_hist',{});
 function logDay(ok,nw){const t=today(),h=HI[t]||(HI[t]={a:0,ok:0,n:0});h.a++;if(ok)h.ok++;if(nw)h.n++;lsSet('sq_hist',HI)}
-function loadBody(b){if(!b)return;P=b.p||{};ST.st=b.st||ST.st;ST.dn=b.dn||ST.dn;ST.cfg=Object.assign({nw:10,ss:15,off:[],hide:[]},b.cfg||{})}
+function loadBody(b){if(!b)return;P=b.p||{};ST.st=b.st||ST.st;ST.dn=b.dn||ST.dn;ST.cfg=Object.assign({nw:30,ss:30,off:[],hide:[]},b.cfg||{});
+  /* kamida 30, ko‘pi bilan 50 (eski 5–25 sozlamalar 30 ga ko‘tariladi) */
+  ST.cfg.nw=Math.min(50,Math.max(30,+ST.cfg.nw||30));ST.cfg.ss=Math.min(50,Math.max(30,+ST.cfg.ss||30))}
 loadBody(lsGet('sq_prog',null));
 let tm=0,progDirty=false;function saveProg(){progDirty=true;clearTimeout(tm);tm=setTimeout(saveNow,300)}
 function saveNow(){clearTimeout(tm);if(LOCK||!LOADED||!progDirty)return;progDirty=false;lsSet('sq_prog',{p:P,st:ST.st,dn:ST.dn,cfg:ST.cfg})}
@@ -825,24 +827,30 @@ function tShowNav(v){document.querySelector('nav').classList.toggle('hid',!v);$(
 function renderTests(){
 const bks=TBOOKS.filter(b=>DECKS.some(d=>bookOf(d)===b));const cb=tbk();const nm=lsGet('sq_name','')||ME()?.name||'';
 const L=DECKS.filter(d=>bookOf(d)===cb);
-$('#vTest').innerHTML=`<h1>Unit testlari</h1><p class="mut">Har bir unit bo‘yicha 15 ta savol. Oxirida natija kartasi chiqadi — skrinshot qilib o‘qituvchingizga yuboring.</p>
+$('#vTest').innerHTML=`<h1>Unit testlari</h1><p class="mut">Har bir unit bo‘yicha 30–50 ta savol. Oxirida natija kartasi chiqadi — skrinshot qilib o‘qituvchingizga yuboring.</p>
 <label class="tl" for="tName">Ism va familiyangiz</label><input id="tName" value="${esc(nm)}" placeholder="Masalan: Ali Valiyev" autocomplete="name">
 <div class="seg" id="tBk">${bks.map(b=>`<button data-tb="${esc(b)}" class="${b===cb?'on':''}">${esc(b)}</button>`).join('')}</div>
-<div class="list" id="tUnits">${L.length?L.map(d=>{const r=TR[d.id];return `<button class="it" data-tu="${esc(d.id)}"><span class="t"><b>${esc(d.name)}</b><span class="mut">${(d.words||[]).length} ta so‘z · 15 savol</span></span>${r?`<span class="bd" style="${r.best>=13?'background:var(--ok);color:#06210f':''}">eng yaxshi: ${r.best}/15</span>`:'<span class="bd">ishlanmagan</span>'}</button>`}).join(''):'<div class="empty">Bu kitob uchun unitlar hali yo‘q.</div>'}</div>`;
+<div class="list" id="tUnits">${L.length?L.map(d=>{const r=TR[d.id];return `<button class="it" data-tu="${esc(d.id)}"><span class="t"><b>${esc(d.name)}</b><span class="mut">${(d.words||[]).length} ta so‘z · ${tCount(d)} savol</span></span>${r?`<span class="bd" style="${r.best/(r.of||15)>=.85?'background:var(--ok);color:#06210f':''}">eng yaxshi: ${r.best}/${r.of||15}</span>`:'<span class="bd">ishlanmagan</span>'}</button>`}).join(''):'<div class="empty">Bu kitob uchun unitlar hali yo‘q.</div>'}</div>`;
 $('#tName').onchange=e=>lsSet('sq_name',e.target.value.trim());
 $('#tBk').querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{ST.cfg.tbook=b.dataset.tb;saveProg();renderTests()});
 $('#tUnits').querySelectorAll('[data-tu]').forEach(b=>b.onclick=()=>{const n=$('#tName').value.trim().replace(/\s+/g,' ');
 if(n.length<3){toast('Avval ism va familiyangizni yozing');$('#tName').focus();return}lsSet('sq_name',n);startTest(b.dataset.tu,n)});
 }
 const alts=s=>String(s).split('/').map(x=>norm(x.replace(/\(.*?\)/g,'').replace(/[….!?,]/g,' ')).replace(/^to /,'')).filter(Boolean);
+function tCount(d){const se=new Set();(d.words||[]).forEach(x=>{if(x&&x.en&&x.uz)se.add(norm(x.en))});return Math.min(50,Math.max(30,se.size))}
 function startTest(did,name){
 const d=DECKS.find(x=>x.id===did);if(!d)return;
 const ws=[],se=new Set();(d.words||[]).forEach(x=>{if(!x||!x.en||!x.uz)return;const k=norm(x.en);if(se.has(k))return;se.add(k);ws.push({en:String(x.en),uz:String(x.uz)})});
 if(ws.length<6){toast('Bu unitda so‘z kam');return}
 const can='speechSynthesis' in window;
 const typeable=w=>!/[…\/()]/.test(w.en)&&w.en.length<=14;
-const kinds=shuffle(['eu','eu','eu','eu','eu','ue','ue','ue','ue',can?'li':'eu',can?'li':'ue',can?'li':'eu','wr','wr','wr']);
-const qs=shuffle([...ws]).slice(0,15).map((w,i)=>({w,k:kinds[i]}));
+const N=Math.min(50,Math.max(30,ws.length));
+/* turlar: ~1/3 tarjima tanlash, ~1/4 inglizchasini tanlash, ~1/5 eshitish, qolgani yozish */
+const kinds=[];for(let i=0;i<N;i++){const r=i/N;kinds.push(r<.33?'eu':r<.6?'ue':r<.8?(can?'li':'eu'):'wr')}shuffle(kinds);
+/* so‘z kam bo‘lsa (30 tadan kam), ba’zi so‘zlar ikkinchi marta boshqa turdagi savol bilan keladi */
+let order=shuffle([...ws]);while(order.length<N)order=order.concat(shuffle([...ws]).slice(0,N-order.length));
+const qs=order.map((w,i)=>({w,k:kinds[i]}));
+for(let i=0;i<qs.length;i++){const f=qs.findIndex(x=>x.w===qs[i].w);if(f<i&&qs[f].k===qs[i].k){const alt=['eu','ue',can?'li':'eu','wr'].find(k=>k!==qs[f].k);qs[i].k=alt}}
 for(const q of qs){if(q.k==='wr'&&!typeable(q.w)){const o=qs.find(x=>x.k!=='wr'&&typeable(x.w));if(o){[q.w,o.w]=[o.w,q.w]}else q.k='ue'}}
 TS={on:true,d,name,qs,ws,i:0,ok:0,wrong:[],t0:Date.now(),busy:false};
 scrollTo(0,0);tNext()}
@@ -879,7 +887,7 @@ nx.onclick=()=>{T.i++;scrollTo(0,0);tNext()};
 if(!ok)say(w.en)}
 function tEnd(){
 const T=TS,s=T.ok,n=T.qs.length,pc=Math.round(s/n*100),sec=Math.round((Date.now()-T.t0)/1000);
-const r=TR[T.d.id]||{best:0,n:0};r.best=Math.max(r.best,s);r.n++;r.last=s;r.at=Date.now();TR[T.d.id]=r;lsSet('sq_tests',TR);
+const r=TR[T.d.id]||{best:0,n:0};if(!r.n||s/n>=r.best/(r.of||15)){r.best=s;r.of=n}r.n++;r.last=s;r.at=Date.now();TR[T.d.id]=r;lsSet('sq_tests',TR);
 const g=pc>=90?'A’lo':pc>=75?'Yaxshi':pc>=60?'Qoniqarli':'Yana takrorlang';
 const D=new Date(),p2=x=>String(x).padStart(2,'0');const dt=`${p2(D.getDate())}.${p2(D.getMonth()+1)}.${D.getFullYear()}, ${p2(D.getHours())}:${p2(D.getMinutes())}`;
 TS={on:false};tShowNav(true);
