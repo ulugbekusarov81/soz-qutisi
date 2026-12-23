@@ -424,7 +424,7 @@ const today=()=>ld(new Date()), yest=()=>ld(new Date(Date.now()-DAY));
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
 /* ---------- Profillar va saqlaş ---------- */
-const SYNC_URL='https://script.google.com/macros/s/AKfycbyEdvCZ2_LTa9g5Ij2wJSGVgYOUJYeHO9FnGsDKdW7rv9VraT_MM4PTy60yp0kYuBC-/exec';  /* Bulut manzili (server/apps-script.gs). Böş bölsa — natijalar faqat şu telefonda saqlanadi. */
+const SYNC_URL='';  /* Bulut manzili (server/apps-script.gs). Böş bölsa — natijalar faqat şu telefonda saqlanadi. */
 const PK=['sq_prog','sq_tests','sq_own','sq_mn','sq_hist','sq_name'];
 const rawGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const rawSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
