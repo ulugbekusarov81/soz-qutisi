@@ -38,8 +38,21 @@ h2{font-size:22px;margin:22px 0 10px;font-weight:800}
 </style>
 </head>
 <body>
-<script>try{const c=JSON.parse(localStorage.getItem("sq_prog")||"{}").cfg||{},m=c.ny||"auto",d=new Date();if(m==="on"||(m==="auto"&&(d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=14))))document.documentElement.classList.add("ny")}catch(e){}</script>
+<script>try{const r=JSON.parse(localStorage.getItem("sq_profiles")||"{}"),c=JSON.parse(localStorage.getItem(r.cur?"sqp_"+r.cur+"_prog":"sq_prog")||"{}").cfg||{},m=c.ny||"auto",d=new Date();if(m==="on"||(m==="auto"&&(d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=14))))document.documentElement.classList.add("ny")}catch(e){}</script>
 <div id="splash"><img src="logo.jpg" alt=""></div>
+<style>
+.prf{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 16px 40px}
+.prfIn{max-width:480px;margin:0 auto;position:relative}
+.prfIn .logo{width:64px;height:64px;border-radius:50%;display:block}
+.prfIn label{display:block;margin:14px 0 6px}
+.prfIn .ac .mut{display:block;font-weight:500}
+.prfX{position:absolute;right:0;top:0;min-height:40px;padding:6px 12px}
+body.lockd{overflow:hidden}
+.who{min-height:36px;padding:6px 12px;border-radius:20px;font-size:14px;margin-left:auto;align-self:flex-start;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warn{border:1.5px solid var(--acc)}
+.mini{min-height:32px;padding:4px 10px;font-size:13px;margin-top:6px}
+</style>
+<div id="prf" class="prf hid" role="dialog" aria-modal="true" aria-labelledby="prfH"><div class="prfIn"><button id="prfX" class="prfX hid" aria-label="Yopish">✕</button><img src="logo.jpg" alt="" class="logo"><div id="prfBody"></div></div></div>
 <svg class="stars" id="stars" aria-hidden="true"></svg>
 <div class="wrap">
 
@@ -58,7 +71,8 @@ h2{font-size:22px;margin:22px 0 10px;font-weight:800}
 .note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
 </style>
 <section id="vHome">
-  <div class="brand"><img src="logo.jpg" alt="Ulugbek logo"><div><h1>So‘z qutisi</h1><div class="mut">Just English you can actually use</div></div></div>
+  <div class="brand"><img src="logo.jpg" alt="Ulugbek logo"><div><h1>So‘z qutisi</h1><div class="mut">Just English you can actually use</div></div><button class="who hid" id="whoBtn">👤</button></div>
+  <div class="note warn hid" id="saveWarn"></div>
   <div class="nyb hid" id="nyBan"></div>
   <div class="seg books hid" id="bookSeg" role="tablist" aria-label="Kitob tanlash"></div>
   <div class="box" aria-label="Leitner qutisi">
@@ -139,6 +153,9 @@ h2{font-size:22px;margin:22px 0 10px;font-weight:800}
 
 <section id="vSet" class="hid">
   <h1>Sozlamalar</h1>
+  <h2>Profil</h2>
+  <p class="mut" id="prfNote"></p>
+  <div class="row"><button id="prfSw">👤 Profilni almashtirish</button><button id="prfPinB">🔒 PIN kod</button><button id="prfRen">✏️ Ismni o‘zgartirish</button><button id="prfDel">🗑 Profilni o‘chirish</button><button id="cloudBtn" class="hid">☁️ Bulutga ulash</button></div>
   <h2>Lug‘at to‘plamlari</h2>
   <p class="mut"><b id="bookName"></b> — qaysi unit yoki mavzuni yodlamoqchisiz, belgilang. Kitobni bosh sahifada almashtirasiz.</p>
   <div class="row" style="margin:0 0 10px"><button id="allOn">Hammasini yoqish</button><button id="allOff">Hammasini o‘chirish</button></div>
@@ -334,8 +351,107 @@ const ld=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Strin
 const today=()=>ld(new Date()), yest=()=>ld(new Date(Date.now()-DAY));
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
-function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
-function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Telefon xotirasiga saqlab bo‘lmadi')}}
+/* ---------- Profillar va saqlash ---------- */
+const SYNC_URL='';  /* Bulut manzili (server/apps-script.gs). Bo‘sh bo‘lsa — natijalar faqat shu telefonda saqlanadi. */
+const PK=['sq_prog','sq_tests','sq_own','sq_mn','sq_hist','sq_name'];
+const rawGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const rawSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const STORE_OK=(()=>{try{localStorage.setItem('sq__t','1');localStorage.removeItem('sq__t');return true}catch(e){return false}})();
+let PRF=(()=>{try{const x=JSON.parse(rawGet('sq_profiles'));return x&&Array.isArray(x.list)?x:null}catch(e){return null}})();
+const savePRF=()=>rawSet('sq_profiles',JSON.stringify(PRF));
+const pkey=(k,id)=>'sqp_'+id+'_'+k.slice(3);
+if(!PRF){PRF={list:[],cur:''};
+  /* eski (profilsiz) natijalar birinchi profilga ko‘chiriladi, eski nusxa ham joyida qoladi */
+  if(PK.some(k=>rawGet(k)!=null)){const id='p'+Date.now().toString(36);let nm='';try{nm=JSON.parse(rawGet('sq_name'))||''}catch(e){}
+    PK.forEach(k=>{const v=rawGet(k);if(v!=null)rawSet(pkey(k,id),v)});PRF.list.push({id,name:nm||'Mening profilim',pin:'',t:Date.now(),u:Date.now()});PRF.cur=id}
+  savePRF()}
+if(!PRF.list.some(x=>x.id===PRF.cur)){PRF.cur=PRF.list[0]?.id||'';savePRF()}
+const LOADED=PRF.cur;            /* shu sahifa qaysi profil bilan ochilgan — yozuvlar faqat shunga tushadi */
+let LOCK=false;                  /* profil almashayotganda eski holat yangi profil ustiga yozilmasin */
+const ME=()=>PRF.list.find(x=>x.id===LOADED);
+const K=k=>PK.includes(k)?(LOADED?pkey(k,LOADED):'sq_tmp_'+k.slice(3)):k;
+function lsGet(k,d){try{return JSON.parse(localStorage.getItem(K(k)))??d}catch(e){return d}}
+let warned=0;
+function lsSet(k,v){if(LOCK)return;try{localStorage.setItem(K(k),JSON.stringify(v))}catch(e){if(!warned++)toast('Telefon xotirasiga saqlab bo‘lmadi')}
+  if(PK.includes(k)&&ME()){const me=ME();me.u=Date.now();try{const x=JSON.parse(rawGet('sq_profiles'));if(x&&Array.isArray(x.list)){PRF.list=x.list.map(p=>p.id===me.id?me:p)}}catch(e){}savePRF();syncSoon()}}
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const pinHash=(id,pin)=>sha('sq-pin|'+id+'|'+pin);
+const cloudKey=(login,pin)=>sha('sq-cloud|'+login.toLowerCase()+'|'+pin);
+const normLogin=s=>String(s||'').trim().toLowerCase();
+const okLogin=s=>/^[a-z0-9_.-]{3,30}$/.test(s);
+function snap(){return {app:'soz-qutisi',v:3,own:OWN,mn:MN,p:P,st:ST.st,dn:ST.dn,cfg:ST.cfg,h:HI,tr:(()=>{try{return TR}catch(e){return lsGet('sq_tests',{})}})(),name:lsGet('sq_name','')}}
+function writeSnap(id,d){const w=(k,v)=>rawSet(pkey(k,id),JSON.stringify(v));
+  w('sq_prog',{p:d.p||{},st:d.st||{last:'',n:0},dn:d.dn||{d:'',n:0},cfg:d.cfg||{}});w('sq_tests',d.tr||{});w('sq_own',d.own||[]);w('sq_mn',d.mn||{});w('sq_hist',d.h||{});if(d.name)w('sq_name',d.name)}
+function delKeys(id){PK.forEach(k=>{try{localStorage.removeItem(pkey(k,id))}catch(e){}})}
+
+/* --- bulut (SYNC_URL berilganda ishlaydi) --- */
+const cloudOn=()=>!!SYNC_URL;
+async function api(o,post){if(!cloudOn())throw new Error('off');
+  const r=post?await fetch(SYNC_URL,{method:'POST',body:JSON.stringify(o)}):await fetch(SYNC_URL+'?'+new URLSearchParams(o));
+  if(!r.ok)throw new Error('http');return r.json()}
+function counts(){let n=0,m=0;for(const k in P){n++;const c=P[k];if(c&&c.i>=10)m++}return {n,m}}
+let syT=0;function syncSoon(){const me=ME();if(!cloudOn()||!me||!me.login||LOCK)return;clearTimeout(syT);syT=setTimeout(push,4000)}
+function putBody(){const me=ME();return {a:'put',u:me.login,k:me.key,t:me.u||Date.now(),name:me.name,...counts(),d:JSON.stringify(snap())}}
+async function push(){const me=ME();if(!cloudOn()||!me||!me.login)return;clearTimeout(syT);
+  try{const r=await api(putBody(),true);if(r.ok){me.su=Math.max(me.u||0,r.t||0);savePRF();renderSync()}else if(r.e==='pin')toast('Bulut: PIN mos kelmadi')}catch(e){}}
+function pushBeacon(){const me=ME();if(!cloudOn()||!me||!me.login||!((me.u||0)>(me.su||0)))return;
+  try{navigator.sendBeacon(SYNC_URL,new Blob([JSON.stringify(putBody())],{type:'text/plain'}))}catch(e){}}
+async function pull(){const me=ME();if(!cloudOn()||!me||!me.login)return;
+  try{const r=await api({a:'get',u:me.login,k:me.key});
+    if(r.ok&&r.d&&(r.t||0)>(me.u||0)+1000){const d=JSON.parse(r.d);saveNow();writeSnap(me.id,d);me.u=me.su=r.t;savePRF();LOCK=true;location.reload();return}
+    if((r.ok&&(me.u||0)>(r.t||0))||r.e==='none')push();else if(r.ok){me.su=r.t;savePRF();renderSync()}
+    else if(r.e==='pin')toast('Bulut: bu profilning PIN kodi boshqa qurilmada o‘zgargan')}catch(e){}}
+
+/* --- profil oynasi --- */
+let prfMode='list',prfArg='';
+function openPrf(mode,arg){prfMode=mode||'list';prfArg=arg||'';renderPrf();$('#prf').classList.remove('hid');document.body.classList.add('lockd')}
+function closePrf(){$('#prf').classList.add('hid');document.body.classList.remove('lockd')}
+function enter(id){sessionStorage.setItem('sq_ok',id);if(id===LOADED){closePrf();return}
+  saveNow();LOCK=true;PRF.cur=id;savePRF();location.reload()}
+function renderPrf(){const b=$('#prfBody'),L=PRF.list,canClose=!!LOADED&&(sessionStorage.getItem('sq_ok')===LOADED||(L.length===1&&!ME()?.pin));
+  $('#prfX').classList.toggle('hid',!canClose);
+  if(prfMode==='list'){
+    b.innerHTML=`<h1 id="prfH">Kim mashq qiladi?</h1><p class="mut">Har kim o‘z ismini tanlasin — yodlagan so‘zlari va natijalari alohida saqlanadi.</p>
+    <div class="al">${L.map(p=>`<button class="ac" data-pid="${esc(p.id)}"><span class="n">${esc((p.name||'?').trim().charAt(0).toUpperCase())}</span><span><b>${esc(p.name)}</b><span class="mut">${p.pin?'🔒 PIN bilan':'PIN yo‘q'}${p.login?' · ☁️ '+esc(p.login):''}${p.id===LOADED?' · hozir ochiq':''}</span></span></button>`).join('')}</div>
+    <div class="row"><button class="pri" id="pNew">+ Yangi profil</button>${cloudOn()?'<button id="pLog">☁️ Boshqa telefondagi profilim</button>':''}</div>`;
+    b.querySelectorAll('[data-pid]').forEach(x=>x.onclick=()=>{const p=L.find(y=>y.id===x.dataset.pid);if(!p)return;if(p.pin)openPrf('pin',p.id);else enter(p.id)});
+    $('#pNew').onclick=()=>openPrf('new');if($('#pLog'))$('#pLog').onclick=()=>openPrf('login');
+  }else if(prfMode==='pin'){const p=L.find(y=>y.id===prfArg);
+    b.innerHTML=`<h1 id="prfH">${esc(p.name)}</h1><p class="mut">PIN kodni kiriting (4 raqam).</p>
+    <input id="pPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN kod">
+    <div class="row"><button class="pri" id="pGo">Kirish</button><button id="pBack">Orqaga</button></div><p class="mut" id="pErr"></p>`;
+    const go=async()=>{const v=$('#pPin').value.trim();if(await pinHash(p.id,v)===p.pin)enter(p.id);else{$('#pErr').textContent='PIN noto‘g‘ri. Qayta urinib ko‘ring.';$('#pPin').value='';$('#pPin').focus()}};
+    $('#pGo').onclick=go;$('#pPin').onkeydown=e=>{if(e.key==='Enter')go()};$('#pBack').onclick=()=>openPrf('list');setTimeout(()=>$('#pPin').focus(),50);
+  }else if(prfMode==='new'){const first=!L.length;
+    b.innerHTML=`<h1 id="prfH">${first?'Xush kelibsiz!':'Yangi profil'}</h1><p class="mut">${first?'Ismingizni yozing — yodlagan so‘zlaringiz va natijalaringiz shu profilda saqlanadi.':'Telefondan bir nechta o‘quvchi foydalansa, har biri o‘z profilini ochsin.'}</p>
+    <label class="mut" for="pName">Ism va familiya</label><input id="pName" maxlength="40" autocomplete="name">
+    ${cloudOn()?`<label class="mut" for="pLogin">Login (lotin harf va raqam, masalan: ali_07)</label><input id="pLogin" maxlength="30" autocapitalize="none" autocomplete="username">`:''}
+    <label class="mut" for="pPin">PIN kod — 4 raqam ${cloudOn()?'(boshqa telefondan kirish uchun kerak)':'(ixtiyoriy: boshqalar profilingizni ochmasin)'}</label>
+    <input id="pPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
+    <div class="row"><button class="pri" id="pGo">${first?'Boshlash':'Yaratish'}</button>${first?(cloudOn()?'<button id="pLog">☁️ Menda profil bor</button>':''):'<button id="pBack">Orqaga</button>'}</div><p class="mut" id="pErr"></p>`;
+    $('#pGo').onclick=async()=>{const name=$('#pName').value.trim(),pin=$('#pPin').value.trim(),err=t=>$('#pErr').textContent=t;
+      if(name.length<2)return err('Ismingizni yozing.');if(pin&&!/^\d{4,8}$/.test(pin))return err('PIN faqat raqamlardan iborat bo‘lsin (4 ta).');
+      const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),me={id,name,pin:pin?await pinHash(id,pin):'',t:Date.now(),u:Date.now()};
+      if(cloudOn()){const lg=normLogin($('#pLogin').value);if(!okLogin(lg))return err('Login 3–30 ta lotin harf yoki raqam bo‘lsin.');if(!/^\d{4,8}$/.test(pin))return err('Bulut uchun PIN kod kerak (4 raqam).');
+        try{const r=await api({a:'check',u:lg});if(!r.ok||!r.free)return err('Bu login band. Boshqasini tanlang yoki “Menda profil bor” orqali kiring.')}catch(e){return err('Internet yo‘q — keyinroq urinib ko‘ring.')}
+        me.login=lg;me.key=await cloudKey(lg,pin)}
+      rawSet(pkey('sq_name',id),JSON.stringify(name));PRF.list.push(me);savePRF();enter(id)};
+    if($('#pBack'))$('#pBack').onclick=()=>openPrf('list');if($('#pLog'))$('#pLog').onclick=()=>openPrf('login');setTimeout(()=>$('#pName').focus(),50);
+  }else if(prfMode==='login'){
+    b.innerHTML=`<h1 id="prfH">Profilimga kirish</h1><p class="mut">Boshqa telefonda ochgan login va PIN kodingizni yozing — so‘zlaringiz shu yerga ko‘chadi.</p>
+    <label class="mut" for="pLogin">Login</label><input id="pLogin" maxlength="30" autocapitalize="none" autocomplete="username">
+    <label class="mut" for="pPin">PIN kod</label><input id="pPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">
+    <div class="row"><button class="pri" id="pGo">Kirish</button><button id="pBack">Orqaga</button></div><p class="mut" id="pErr"></p>`;
+    $('#pGo').onclick=async()=>{const lg=normLogin($('#pLogin').value),pin=$('#pPin').value.trim(),err=t=>$('#pErr').textContent=t;
+      if(!okLogin(lg)||!pin)return err('Login va PIN kodni yozing.');const key=await cloudKey(lg,pin);let r;
+      try{r=await api({a:'get',u:lg,k:key})}catch(e){return err('Internet yo‘q — keyinroq urinib ko‘ring.')}
+      if(!r.ok)return err(r.e==='pin'?'PIN noto‘g‘ri.':r.e==='none'?'Bunday login topilmadi.':'Kirib bo‘lmadi.');
+      let d={};try{d=JSON.parse(r.d||'{}')}catch(e){}
+      const old=PRF.list.find(p=>p.login===lg),id=old?old.id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+      const me=old||{id,t:Date.now()};Object.assign(me,{name:r.name||d.name||lg,login:lg,key,pin:await pinHash(id,pin),u:r.t,su:r.t});
+      writeSnap(id,d);if(!old)PRF.list.push(me);savePRF();if(id===LOADED){LOCK=true;sessionStorage.setItem('sq_ok',id);location.reload()}else enter(id)};
+    $('#pBack').onclick=()=>openPrf(PRF.list.length?'list':'new');setTimeout(()=>$('#pLogin').focus(),50);
+  }}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
 
 let ARTS=[],BOOKS=[],DECKS=[],OWN=lsGet('sq_own',[]),MN=lsGet('sq_mn',{}),W=[],P={};
@@ -344,8 +460,11 @@ let HI=lsGet('sq_hist',{});
 function logDay(ok,nw){const t=today(),h=HI[t]||(HI[t]={a:0,ok:0,n:0});h.a++;if(ok)h.ok++;if(nw)h.n++;lsSet('sq_hist',HI)}
 function loadBody(b){if(!b)return;P=b.p||{};ST.st=b.st||ST.st;ST.dn=b.dn||ST.dn;ST.cfg=Object.assign({nw:10,ss:15,off:[],hide:[]},b.cfg||{})}
 loadBody(lsGet('sq_prog',null));
-let tm=0;function saveProg(){clearTimeout(tm);tm=setTimeout(()=>lsSet('sq_prog',{p:P,st:ST.st,dn:ST.dn,cfg:ST.cfg}),300)}
-addEventListener('pagehide',()=>lsSet('sq_prog',{p:P,st:ST.st,dn:ST.dn,cfg:ST.cfg}));
+let tm=0,progDirty=false;function saveProg(){progDirty=true;clearTimeout(tm);tm=setTimeout(saveNow,300)}
+function saveNow(){clearTimeout(tm);if(LOCK||!LOADED||!progDirty)return;progDirty=false;lsSet('sq_prog',{p:P,st:ST.st,dn:ST.dn,cfg:ST.cfg})}
+/* telefon ilovadan chiqqanda yoki boshqa ilovaga o‘tganda darhol saqlash (iPhone'da pagehide doim ham ishlamaydi) */
+addEventListener('pagehide',()=>{saveNow();pushBeacon()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveNow();pushBeacon()}});
 
 const bookOf=d=>d.book||BOOKS[0]||'';
 const curBook=()=>BOOKS.includes(ST.cfg.book)?ST.cfg.book:(BOOKS[0]||'');
@@ -585,7 +704,7 @@ function renderSet(){
   $('#decks').querySelectorAll('[data-dk2]').forEach(b=>b.onclick=()=>{const id=b.dataset.dk2;const i=ST.cfg.off.indexOf(id);if(i<0)ST.cfg.off.push(id);else ST.cfg.off.splice(i,1);saveProg();rebuild();renderAll()});
   $('#nwSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===ST.cfg.nw));
   $('#ssSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===ST.cfg.ss));
-  $('#syncNote').textContent='Progress shu telefonda saqlanadi. Telefon almashtirsangiz yoki brauzerni tozalasangiz yo‘qolmasligi uchun vaqti-vaqti bilan nusxa faylini olib, Telegram “Saved Messages” ga tashlab qo‘ying.';
+  
 }
 $('#voiceTest').onclick=()=>say('Good morning, how are you?');
 $('#allOn').onclick=()=>{const ids=DECKS.filter(d=>bookOf(d)===curBook()).map(d=>d.id).concat('own');ST.cfg.off=ST.cfg.off.filter(x=>!ids.includes(x));saveProg();rebuild();renderAll()};
@@ -599,18 +718,18 @@ $('#bulkBtn').onclick=()=>{
     const t=Date.now()+n;OWN.push({id:'u'+t+Math.random().toString(36).slice(2,6),en,uz,ipa:'',ex:'',mn:'',t});n++}
   lsSet('sq_own',OWN);rebuild();renderAll();$('#bulk').value='';toast(n+' ta so‘z qo‘shildi')};
 $('#expBtn').onclick=()=>{
-  const t=JSON.stringify({app:'soz-qutisi',v:2,own:OWN,mn:MN,p:P,st:ST.st,cfg:ST.cfg,h:HI});
+  const t=JSON.stringify(snap());
   const b=$('#bk');b.classList.remove('hid');b.value=t;$('#impRow').classList.add('hid');
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='soz-qutisi-zaxira-'+today()+'.json';document.body.append(a);a.click();a.remove()}catch(e){}
   navigator.clipboard.writeText(t).then(()=>toast('Nusxa olindi — Telegram “Saved Messages” ga joylab qo‘ying')).catch(()=>{b.select();toast('Matnni belgilab, nusxa oling')})};
 $('#impBtn').onclick=()=>{const b=$('#bk');b.classList.remove('hid');b.value='';b.placeholder='Zaxira matnini shu yerga joylang yoki faylni tanlang';$('#impRow').classList.remove('hid');$('#impFile').click()};
 function restore(d){if(!d||d.app!=='soz-qutisi'){toast('Bu So‘z qutisi zaxirasi emas');return}
-  OWN=d.own||[];MN=d.mn||{};P=d.p||{};if(d.st)ST.st=d.st;if(d.cfg)ST.cfg=Object.assign(ST.cfg,d.cfg);if(d.h&&typeof d.h==='object'){HI=d.h;lsSet('sq_hist',HI)}
+  OWN=d.own||[];MN=d.mn||{};P=d.p||{};if(d.st)ST.st=d.st;if(d.cfg)ST.cfg=Object.assign(ST.cfg,d.cfg);if(d.h&&typeof d.h==='object'){HI=d.h;lsSet('sq_hist',HI)}if(d.dn)ST.dn=d.dn;if(d.tr&&typeof d.tr==='object'){TR=d.tr;lsSet('sq_tests',TR)}
   lsSet('sq_own',OWN);lsSet('sq_mn',MN);saveProg();rebuild();renderAll();toast('Tiklandi')}
 $('#impGo').onclick=()=>{try{restore(JSON.parse($('#bk').value))}catch(e){toast('Matn noto‘g‘ri')}};
 $('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){toast('Fayl noto‘g‘ri');return}
   if(d.app!=='soz-qutisi'){toast('Bu So‘z qutisi zaxira fayli emas');return}
-  OWN=d.own||[];MN=d.mn||{};P=d.p||{};if(d.st)ST.st=d.st;if(d.cfg)ST.cfg=Object.assign(ST.cfg,d.cfg);if(d.h&&typeof d.h==='object'){HI=d.h;lsSet('sq_hist',HI)}
+  OWN=d.own||[];MN=d.mn||{};P=d.p||{};if(d.st)ST.st=d.st;if(d.cfg)ST.cfg=Object.assign(ST.cfg,d.cfg);if(d.h&&typeof d.h==='object'){HI=d.h;lsSet('sq_hist',HI)}if(d.dn)ST.dn=d.dn;if(d.tr&&typeof d.tr==='object'){TR=d.tr;lsSet('sq_tests',TR)}
   lsSet('sq_own',OWN);lsSet('sq_mn',MN);saveProg();rebuild();renderAll();toast('Tiklandi');e.target.value=''};
 
 
@@ -669,7 +788,7 @@ let TR=lsGet('sq_tests',{}),TS={on:false};
 const tbk=()=>TBOOKS.includes(ST.cfg.tbook)?ST.cfg.tbook:(TBOOKS.includes(curBook())?curBook():TBOOKS[0]);
 function tShowNav(v){document.querySelector('nav').classList.toggle('hid',!v);$('.sig').classList.toggle('hid',!v)}
 function renderTests(){
-const bks=TBOOKS.filter(b=>DECKS.some(d=>bookOf(d)===b));const cb=tbk();const nm=lsGet('sq_name','');
+const bks=TBOOKS.filter(b=>DECKS.some(d=>bookOf(d)===b));const cb=tbk();const nm=lsGet('sq_name','')||ME()?.name||'';
 const L=DECKS.filter(d=>bookOf(d)===cb);
 $('#vTest').innerHTML=`<h1>Unit testlari</h1><p class="mut">Har bir unit bo‘yicha 15 ta savol. Oxirida natija kartasi chiqadi — skrinshot qilib o‘qituvchingizga yuboring.</p>
 <label class="tl" for="tName">Ism va familiyangiz</label><input id="tName" value="${esc(nm)}" placeholder="Masalan: Ali Valiyev" autocomplete="name">
@@ -860,11 +979,40 @@ $('#flt').onclick=e=>{const f=e.target.dataset.f;if(!f)return;flt=f;$('#flt').qu
 document.addEventListener('keydown',e=>{if($('#vPlay').classList.contains('hid'))return;
   if(busy&&e.key==='Enter'&&document.activeElement!==$('#nx')){e.preventDefault();$('#nx')?.click();return}
   if(!busy&&/^[1-4]$/.test(e.key)&&document.activeElement.tagName!=='INPUT'){document.querySelectorAll('[data-o],[data-sp]')[e.key-1]?.click()}});
-function renderAll(){renderHome();renderNY();if(!$('#vStat').classList.contains('hid'))renderStats();if(!$('#vTest').classList.contains('hid')&&!TS.on)renderTests();if(!$('#vArt').classList.contains('hid'))renderArts();if(!$('#vWords').classList.contains('hid'))renderWords();renderSet()}
+function renderAll(){renderHome();renderNY();if(!$('#vStat').classList.contains('hid'))renderStats();if(!$('#vTest').classList.contains('hid')&&!TS.on)renderTests();if(!$('#vArt').classList.contains('hid'))renderArts();if(!$('#vWords').classList.contains('hid'))renderWords();renderSet();renderPrfUI()}
+
+/* ---------- Profil tugmalari ---------- */
+function renderSync(){const me=ME(),n=$('#syncNote');if(!n)return;
+  if(cloudOn()&&me&&me.login)n.textContent=`☁️ Natijalaringiz bulutda ham saqlanadi (login: ${me.login}). Boshqa telefonda “☁️ Menda profil bor” tugmasi orqali shu login va PIN bilan kiring.`+(me.su?` Oxirgi saqlash: ${new Date(me.su).toLocaleString()}.`:'');
+  else n.textContent='Natijalar shu telefonning brauzerida, “'+(me?.name||'')+'” profilida saqlanadi. Brauzer tozalansa yoki telefon almashtirilsa yo‘qolmasligi uchun vaqti-vaqti bilan nusxa faylini olib, Telegram “Saved Messages” ga tashlab qo‘ying.';
+  $('#cloudBtn').classList.toggle('hid',!(cloudOn()&&me&&!me.login))}
+function renderPrfUI(){const me=ME();$('#whoBtn').classList.toggle('hid',!me);if(!me)return;$('#whoBtn').textContent='👤 '+me.name;
+  $('#prfNote').textContent=`Hozir: ${me.name}${me.pin?' · 🔒 PIN bor':''} · shu telefonda ${PRF.list.length} ta profil. Telefondan bir nechta o‘quvchi foydalansa, har biri “Profilni almashtirish” orqali o‘z profilini ochsin va PIN qo‘ysin.`;renderSync()}
+function renderWarn(){const w=$('#saveWarn'),ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua),inapp=/Telegram|Instagram|FBAN|FBAV|FB_IAB|Line\/|; wv\)/i.test(ua);let t='',ok=false;
+  if(!STORE_OK)t='⚠️ Brauzer bu saytga xotiradan foydalanishga ruxsat bermayapti (maxfiy/incognito rejim bo‘lishi mumkin). Natijalar saqlanmaydi — saytni oddiy oynada oching.';
+  else if(inapp)t='⚠️ Sayt Telegram (yoki boshqa ilova) ichida ochilgan. Bu oynada natijalar o‘chib ketishi mumkin. Yuqoridagi ⋮ yoki ⋯ tugmasini bosib “Brauzerda ochish” (Chrome yoki Safari) ni tanlang.';
+  else if(ios&&!standalone&&!lsGet('sq_tipok',0)){t='💡 iPhone’da Safari saytga 7 kun kirilmasa, natijalarni o‘chirib yuborishi mumkin. Buning oldini olish uchun: pastdagi “Ulashish” → “Bosh ekranga qo‘shish”, keyin ilovani shu belgidan oching.';ok=true}
+  w.innerHTML=t?esc(t)+(ok?' <button id="tipOk" class="mini">Tushunarli</button>':''):'';w.classList.toggle('hid',!t);if(ok)$('#tipOk').onclick=()=>{lsSet('sq_tipok',1);renderWarn()}}
+$('#whoBtn').onclick=()=>openPrf('list');$('#prfSw').onclick=()=>openPrf('list');$('#prfX').onclick=closePrf;
+$('#prfRen').onclick=()=>{const me=ME();if(!me)return;const v=prompt('Yangi ism:',me.name);if(v&&v.trim().length>=2){me.name=v.trim();savePRF();lsSet('sq_name',me.name);renderAll()}};
+$('#prfPinB').onclick=async()=>{const me=ME();if(!me)return;if(me.login){toast('Bulutga ulangan profilning PIN kodi o‘zgarmaydi');return}
+  const v=prompt(me.pin?'Yangi PIN (4 raqam). PIN’ni olib tashlash uchun bo‘sh qoldiring:':'PIN kod (4 raqam):','');if(v===null)return;
+  if(v.trim()&&!/^\d{4,8}$/.test(v.trim())){toast('PIN faqat raqamlardan iborat bo‘lsin');return}
+  me.pin=v.trim()?await pinHash(me.id,v.trim()):'';savePRF();sessionStorage.setItem('sq_ok',me.id);renderAll();toast(me.pin?'PIN o‘rnatildi':'PIN olib tashlandi')};
+$('#prfDel').onclick=()=>{const me=ME();if(!me)return;if(!confirm(`“${me.name}” profili va undagi barcha natijalar shu telefondan o‘chirilsinmi?`))return;
+  LOCK=true;delKeys(me.id);PRF.list=PRF.list.filter(p=>p.id!==me.id);PRF.cur=PRF.list[0]?.id||'';savePRF();sessionStorage.removeItem('sq_ok');location.reload()};
+$('#cloudBtn').onclick=async()=>{const me=ME();if(!me||!cloudOn())return;const lg=normLogin(prompt('Login tanlang (lotin harf va raqam, masalan: ali_07):','')||'');if(!lg)return;
+  if(!okLogin(lg)){toast('Login 3–30 ta lotin harf yoki raqam bo‘lsin');return}
+  const pin=(prompt('PIN kod (4 raqam) — boshqa telefondan kirishda kerak bo‘ladi:','')||'').trim();if(!/^\d{4,8}$/.test(pin)){toast('PIN 4 ta raqam bo‘lsin');return}
+  try{const r=await api({a:'check',u:lg});if(!r.ok||!r.free){toast('Bu login band, boshqasini tanlang');return}}catch(e){toast('Internet yo‘q');return}
+  me.login=lg;me.key=await cloudKey(lg,pin);me.pin=await pinHash(me.id,pin);me.u=Date.now();savePRF();await push();renderAll();toast('Bulutga ulandi')};
 
 /* ---------- Boot ---------- */
 setTimeout(()=>{const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),600)},900);
-{const c=lsGet('sq_decks_cache',null);if(Array.isArray(c))DECKS=c;else if(c){DECKS=c.d||[];BOOKS=c.b||[];ARTS=c.a||[]}}rebuild();renderAll();
+{const c=lsGet('sq_decks_cache',null);if(Array.isArray(c))DECKS=c;else if(c){DECKS=c.d||[];BOOKS=c.b||[];ARTS=c.a||[]}}rebuild();renderAll();renderWarn();
+if(!LOADED)openPrf('new');else if((PRF.list.length>1||ME()?.pin)&&sessionStorage.getItem('sq_ok')!==LOADED)openPrf('list');
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+pull();
 fetch('words.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   DECKS=(Array.isArray(d.decks)?d.decks:[]).filter(x=>x&&x.id&&x.name);ARTS=(Array.isArray(d.articles)?d.articles:[]).filter(x=>x&&x.id&&Array.isArray(x.p));BOOKS=Array.isArray(d.books)&&d.books.length?d.books.map(String):[...new Set(DECKS.map(x=>x.book||''))];lsSet('sq_decks_cache',{d:DECKS,b:BOOKS,a:ARTS});
   if($('#vPlay').classList.contains('hid')){rebuild();renderAll()}else rebuild();
