@@ -1,7 +1,7 @@
 {
- "name": "So‘z qutisi",
- "short_name": "So‘z qutisi",
- "description": "Inglizcha so‘zlarni yodlash — ulugbek_english1",
+ "name": "Söz qutisi",
+ "short_name": "Söz qutisi",
+ "description": "Inglizça sözlarni yodlaş — ulugbek_english1",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
