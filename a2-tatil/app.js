@@ -6,7 +6,7 @@ const URL_ = window.NOTIFY_URL || '';
 let D, justLit = null;
 
 /* ---------- xotira ---------- */
-let S = {id: '', name: '', t: {}, weak: {}, run: null, held: {}, out: [], day: '', intro: 0, calm: 0, login: '', pin: '', ts: 0};
+let S = {id: '', name: '', lv: '', t: {}, weak: {}, run: null, held: {}, out: [], day: '', intro: 0, calm: 0, login: '', pin: '', ts: 0};
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -23,15 +23,22 @@ const calm = () => S.calm || matchMedia('(prefers-reduced-motion:reduce)').match
 const wait = ms => new Promise(r => setTimeout(r, calm() ? 0 : ms));
 const go = h => { location.hash === '#' + h ? route() : location.hash = h; };
 const gap = t => esc(t).replace('___', '<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>');
-const NODES = ['u1', 'u2', 'u3', 'u4', 'u5', 't1', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11', 't2'];
-const unit = n => D.units.find(u => u.id === +n);
-const label = k => (k[0] === 'u' ? k.slice(1) + '-unit' : k.slice(1) + '-aralaş test');
-const sub = k => (k[0] === 'u' ? unit(k.slice(1)).gt : k === 't1' ? '1–5-unitlar' : '6–11-unitlar');
+// Daraja: A2 kalitlari eski körinişda (u1, t1), A1 kalitlari "a1-" bilan (a1-u1, a1-t1). Eski natijalar buzilmaydi.
+const N2 = ['u1', 'u2', 'u3', 'u4', 'u5', 't1', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11', 't2'];
+const N1 = [...Array.from({length: 12}, (_, i) => 'a1-u' + (i + 1)), 'a1-t1'];
+const ALL = [...N1, ...N2], lvOf = k => (k.startsWith('a1-') ? 'a1' : 'a2'), raw = k => k.replace('a1-', '');
+const nodes = lv => ((lv || S.lv) === 'a1' ? N1 : N2);
+const unit = (n, lv) => D[lv || S.lv || 'a2'].units.find(u => u.id === +n);
+const label = k => { const x = raw(k); return x[0] === 'u' ? x.slice(1) + '-unit' : lvOf(k) === 'a1' ? 'yakuniy test' : x.slice(1) + '-aralaş test'; };
+const full = k => lvOf(k).toUpperCase() + ' · ' + label(k);
+const sub = k => { const x = raw(k); return x[0] === 'u' ? unit(x.slice(1), lvOf(k)).gt : lvOf(k) === 'a1' ? '1–12-unitlar' : x === 't1' ? '1–5-unitlar' : '6–11-unitlar'; };
+const hook = k => { const x = raw(k), d = D[lvOf(k)]; return d.hook[x] || unit(x.slice(1), lvOf(k)).hook; };
 const best = k => (S.t[k] ? S.t[k].b / S.t[k].n : 0);
 const lit = k => best(k) >= PASS;
-const nLit = () => NODES.filter(lit).length;
-const nextK = () => NODES.find(k => !lit(k));
-const topic = t => { const [u, i] = t.split('.'); return i === 'v' ? {u, title: 'Luğat', ex: ''} : {u, title: unit(u).rule[i][0], ex: unit(u).rule[i][1]}; };
+const nLit = lv => nodes(lv).filter(lit).length;
+const nDone = lv => nodes(lv).filter(k => S.t[k]).length;
+const nextK = () => nodes().find(k => !lit(k));
+const topic = t => { const lv = lvOf(t), [u, i] = raw(t).split('.'), x = unit(u, lv); return i === 'v' ? {u, title: 'Luğat', ex: '', gt: x.gt} : {u, title: x.rule[i][0], ex: x.rule[i][1], gt: x.gt}; };
 
 /* ---------- ustozga xabar ----------
    Internet uzilsa, xabar navbatda turadi va keyin yuboriladi. id bir xil bölgani uçun ikki marta yozilmaydi. */
@@ -57,7 +64,7 @@ async function flush() {
   if (s) s.textContent = S.out.length ? 'Internet sust. Natija saqlandi va özi yuboriladi.' : 'Natija ustozga yuborildi ✓';
 }
 addEventListener('online', flush); setInterval(() => { flush(); push(); }, 20000);
-function visit() { const d = new Date().toDateString(); if (inn() && S.day !== d) { const first = !S.day; S.day = d; mark(); tell(first ? 'join' : 'visit', {done: Object.keys(S.t).length, lit: nLit()}); } }
+function visit() { const d = new Date().toDateString(); if (inn() && S.day !== d) { const first = !S.day; S.day = d; mark(); tell(first ? 'join' : 'visit', {done: nDone('a1') + nDone('a2'), lit: nLit('a1') + nLit('a2'), a1: nDone('a1'), a2: nDone('a2')}); } }
 /* ---------- bulut: natija telefon yoki brauzer almaşganda ham saqlanadi ---------- */
 const loginOf = n => n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 async function hash(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('a2:' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -66,14 +73,14 @@ const mark = () => { S.ts = Date.now(); dirty = true; save(); };
 function push(last) {
   if (!URL_ || !S.pin || !dirty) return;
   dirty = false;
-  const b = JSON.stringify({type: 'save', login: S.login, pin: S.pin, ts: S.ts, name: S.name, d: JSON.stringify({id: S.id, t: S.t, weak: S.weak, run: S.run, held: S.held, day: S.day})});
+  const b = JSON.stringify({type: 'save', login: S.login, pin: S.pin, ts: S.ts, name: S.name, d: JSON.stringify({id: S.id, lv: S.lv, t: S.t, weak: S.weak, run: S.run, held: S.held, day: S.day})});
   if (last && navigator.sendBeacon && navigator.sendBeacon(URL_, b)) return;
   fetch(URL_, {method: 'POST', body: b}).then(x => x.json()).then(x => { if (!x.ok && x.retry) dirty = true; }).catch(() => { dirty = true; });
 }
 function merge(c) { // eng yaxşi natija heç qaçon yöqolmaydi
   let d; try { d = JSON.parse(c.d); } catch (e) { return; }
-  for (const k of NODES) { const a = S.t[k], b = d.t && d.t[k]; if (b) S.t[k] = a ? {...(b.c > a.c ? b : a), b: Math.max(a.b, b.b)} : b; }
-  if (c.ts > (S.ts || 0)) { S.weak = d.weak || {}; S.run = d.run || null; S.held = d.held || {}; S.day = d.day || S.day; S.ts = c.ts; }
+  for (const k of ALL) { const a = S.t[k], b = d.t && d.t[k]; if (b) S.t[k] = a ? {...(b.c > a.c ? b : a), b: Math.max(a.b, b.b)} : b; }
+  if (c.ts > (S.ts || 0)) { S.weak = d.weak || {}; S.run = d.run || null; S.held = d.held || {}; S.day = d.day || S.day; S.lv = d.lv || S.lv; S.ts = c.ts; }
   if (d.id) S.id = d.id;
   save();
 }
@@ -86,12 +93,12 @@ const share = t => 'https://t.me/share/url?url=' + encodeURIComponent('https://t
 
 /* ---------- arça (3D sahna: scene.js) ---------- */
 let T3 = null;
-const state = () => NODES.map(k => +lit(k));
+const state = () => nodes().map(k => +lit(k));
 const stopTree = () => { if (T3) { T3.stop(); T3 = null; } };
 function treeHtml() {
   const nx = nextK();
-  return `<div class="tree" id="tr" role="group" aria-label="Arça: har bir şar bitta test">${NODES.map((k, i) => { const [x, y, z] = Tree.B[i], on = lit(k);
-    return `<button class="ball${on ? ' on' : ''}${k === nx ? ' next' : ''}" data-go="${k}" style="left:${x * 100}%;top:${y * 100}%;--k:${z}" aria-label="${label(k)}${on ? ', yongan' : ''}">${k[0] === 'u' ? k.slice(1) : 'T' + k[1]}</button>`; }).join('')}</div>`;
+  return `<div class="tree" id="tr" role="group" aria-label="Arça: har bir şar bitta test">${nodes().map((k, i) => { const [x, y, z] = Tree.B[i], on = lit(k), n = raw(k);
+    return `<button class="ball${on ? ' on' : ''}${k === nx ? ' next' : ''}" data-go="${k}" style="left:${x * 100}%;top:${y * 100}%;--k:${z}" aria-label="${label(k)}${on ? ', yongan' : ''}">${n[0] === 'u' ? n.slice(1) : lvOf(k) === 'a1' ? 'T' : 'T' + n[1]}</button>`; }).join('')}</div>`;
 }
 function growTree(from) { stopTree(); T3 = Tree.mount($('#tr'), state(), {from, still: calm()}); }
 const ad = `<a class="ad" href="https://t.me/actual_english0" target="_blank" rel="noopener"><img src="img/logo.webp" alt="" width="76" height="76"><span><b>Ulugbek | Actual English</b><i>Har kuni test, yangi söz va köp uçraydigan xatolar tahlili</i><em>Telegram kanalga qöşiliş</em></span></a>`;
@@ -117,19 +124,29 @@ async function intro() {
 function scene(m) { document.body.dataset.scene = m; Tree.snow(m !== 'test' && !calm()); if (m !== 'home' && m !== 'intro') stopTree(); }
 
 /* ---------- boş sahifa ---------- */
+const HELP = 'https://t.me/ulugbek_english1';
+const LV = {a1: ['A1', 'Boşlanğiç', 'to be, have got, Present, Past va Future Simple, can', '12 ta unit'], a2: ['A2', 'Keyingi bosqiç', 'qiyosiy daraja, Present Perfect, modal fe’llar, passive, conditionals', '11 ta unit']};
+function levels() {
+  scene('level');
+  app.innerHTML = `<div class="nar"><h1 style="margin:14px 0 8px">Qaysi darajada işlaysiz?</h1><p>Har darajaning öz arçasi bor. Istalgan payt almaştirişingiz mumkin, ikkala natija ham saqlanadi.</p>
+  <div class="lvs">${['a1', 'a2'].map(k => { const [a, b, c, d] = LV[k], n = nLit(k); return `<button data-lv="${k}"><strong>${a}</strong><span><b>${b}</b><i>${c}</i><em>${n ? `${n} / 13 çiroq yongan` : `${d}, 13 ta test`}</em></span></button>`; }).join('')}</div></div>`;
+  $$('[data-lv]').forEach(b => b.onclick = () => { S.lv = b.dataset.lv; mark(); push(); history.replaceState(null, '', location.pathname + location.search); home(); scrollTo(0, 0); });
+}
 function home() {
-  const n = nLit(), nx = nextK(), run = S.run, wk = weakList();
-  app.innerHTML = `<div class="home"><div class="side"><h1>${!nx ? 'Arça töliq yondi!' : n ? `Yana ${13 - n} ta çiroq qoldi` : '13 ta çiroqni kim birinçi yoqadi?'}</h1>
+  if (inn() && !S.lv) { if (N2.some(k => S.t[k]) || (S.run && lvOf(S.run.k) === 'a2')) S.lv = 'a2'; else return levels(); }
+  const n = nLit(), nx = nextK(), run = S.run && lvOf(S.run.k) === S.lv ? S.run : null, wk = weakList();
+  app.innerHTML = `<div class="home"><div class="side">${inn() ? `<div class="seg" role="group" aria-label="Daraja">${['a1', 'a2'].map(k => `<button aria-pressed="${k === S.lv}" data-lv="${k}">${k.toUpperCase()}</button>`).join('')}</div>` : ''}<h1>${!nx ? 'Arça töliq yondi!' : n ? `Yana ${13 - n} ta çiroq qoldi` : '13 ta çiroqni kim birinçi yoqadi?'}</h1>
   <p>${inn() ? `Salom, ${esc(S.name)}! ` : ''}Har bir çiroq – 30 talik test. Kamida 18 ta töğri javob uni yoqadi.</p>
   ${inn() ? `<div class="box"><b>${n} / 13 çiroq yondi</b><div class="bar"><i style="width:${n / 13 * 100}%"></i></div>
     ${run ? `<button class="go wide" data-go="${run.k}">Davom etiş: ${label(run.k)}, ${Math.min(run.i + 1, run.q.length)}-savol</button>` : nx ? `<button class="go wide" data-go="${nx}">${n ? 'Keyingi test' : 'Boşlaş'}: ${label(nx)}</button>` : '<p style="margin:0">Hamma testni yengdingiz. Tabriklaymiz!</p>'}
     ${wk.length ? `<button class="wide" data-go="zaif" style="margin-top:10px">Qayta öqiş kerak: ${wk.length} ta mavzu</button>` : ''}</div>`
-  : `<form class="box" id="nf"><label for="nm"><b>Ism va familiyangiz</b></label><input id="nm" name="name" maxlength="40" required autocomplete="name" value="${esc(S.name)}" style="margin:8px 0 12px">${URL_ ? `<label for="pn"><b>4 xonali kod</b></label><input id="pn" name="kod" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" style="margin:8px 0 6px"><p class="mut sm">Birinçi marta bölsa, özingiz öylab toping va eslab qoling. Boşqa telefondan ham şu ism va kod bilan kirasiz.</p>` : ''}<p id="er" role="alert" style="color:var(--bad)" hidden></p><button class="go wide">Kiriş</button><p class="mut sm" style="margin:12px 0 0">${URL_ ? 'Kirganingiz, ballingiz va xatolaringiz ustozga yuboriladi.' : 'Natijalaringiz şu telefonda saqlanadi. Doim bitta telefondan işlang.'}</p></form>`}
+  : `<form class="box" id="nf"><label for="nm"><b>Ism va familiyangiz</b></label><input id="nm" name="name" maxlength="40" required autocomplete="name" value="${esc(S.name)}" style="margin:8px 0 12px">${URL_ ? `<label for="pn"><b>4 xonali kod</b></label><input id="pn" name="kod" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" style="margin:8px 0 6px"><p class="mut sm">Birinçi marta bölsa, özingiz öylab toping va eslab qoling. Boşqa telefondan ham şu ism va kod bilan kirasiz. <a href="${HELP}" target="_blank" rel="noopener">Kodni unutdingizmi?</a></p>` : ''}<p id="er" role="alert" style="color:var(--bad)" hidden></p><button class="go wide">Kiriş</button><p class="mut sm" style="margin:12px 0 0">${URL_ ? 'Kirganingiz, ballingiz va xatolaringiz ustozga yuboriladi.' : 'Natijalaringiz şu telefonda saqlanadi. Doim bitta telefondan işlang.'}</p></form>`}
   ${ad}</div>${treeHtml()}</div>
-  <p class="foot"><button class="link" id="cl">${S.calm ? 'Animatsiyani yoqiş' : 'Animatsiyani öçiriş'}</button><br>ulugbek_english1 · t.me/actual_english0</p>`;
-  { const f = state(); if (justLit) f[NODES.indexOf(justLit)] = 0; growTree(justLit ? f : null); justLit = null; }
+  <p class="foot"><button class="link" id="cl">${S.calm ? 'Animatsiyani yoqiş' : 'Animatsiyani öçiriş'}</button><br><a href="${HELP}" target="_blank" rel="noopener">Ustozga yoziş: @ulugbek_english1</a></p>`;
+  { const f = state(); if (justLit) { const j = nodes().indexOf(justLit); if (j >= 0) f[j] = 0; } growTree(justLit ? f : null); justLit = null; }
   scene('home');
   $('#cl').onclick = () => { S.calm = S.calm ? 0 : 1; save(); document.body.classList.toggle('calm', !!S.calm); Tree.snow(false); home(); };
+  $$('.seg [data-lv]').forEach(b => b.onclick = () => { if (S.lv !== b.dataset.lv) { S.lv = b.dataset.lv; mark(); push(); home(); } });
   const f = $('#nf');
   if (f) f.onsubmit = async e => {
     e.preventDefault();
@@ -152,17 +169,24 @@ function home() {
 
 /* ---------- test ---------- */
 const BANK = {};                                   // savol id → savol
-function index() { for (const u of D.units) { u.g.forEach((q, i) => BANK[`g${u.id}.${i}`] = q); u.v.forEach((q, i) => BANK[`v${u.id}.${i}`] = q); } for (const k in D.tests) D.tests[k].forEach((q, i) => BANK[`${k}.${i}`] = q); }
+function index() {
+  for (const lv of ['a1', 'a2']) { const p = lv === 'a1' ? 'a1-' : '', d = D[lv];
+    for (const u of d.units) { u.g.forEach((q, i) => BANK[`${p}g${u.id}.${i}`] = q); u.v.forEach((q, i) => BANK[`${p}v${u.id}.${i}`] = q); }
+    for (const k in d.tests) d.tests[k].forEach((q, i) => BANK[`${p}${k}.${i}`] = q); }
+}
 function ids(k) {
-  const vs = (u, n) => mix(u.v.map((_, i) => `v${u.id}.${i}`)).slice(0, n);
-  if (k[0] === 'u') { const u = unit(k.slice(1)); return mix([...u.g.map((_, i) => `g${u.id}.${i}`), ...vs(u, 15)]); }
-  return mix([...D.tests[k].map((_, i) => `${k}.${i}`), ...D.units.filter(u => k === 't1' ? u.id < 6 : u.id > 5).flatMap(u => vs(u, k === 't1' ? 3 : u.id < 9 ? 3 : 2))]);
+  const lv = lvOf(k), p = lv === 'a1' ? 'a1-' : '', x = raw(k), d = D[lv];
+  const vs = (u, n) => mix(u.v.map((_, i) => `${p}v${u.id}.${i}`)).slice(0, n);
+  if (x[0] === 'u') { const u = unit(x.slice(1), lv); return mix([...u.g.map((_, i) => `${p}g${u.id}.${i}`), ...vs(u, 15)]); }
+  const g = d.tests[x].map((_, i) => `${p}${x}.${i}`);
+  if (lv === 'a1') { const a = d.units.map(u => vs(u, 2)); return mix([...g, ...a.map(y => y[0]), ...mix(a.map(y => y[1])).slice(0, 3)]); }
+  return mix([...g, ...d.units.filter(u => x === 't1' ? u.id < 6 : u.id > 5).flatMap(u => vs(u, x === 't1' ? 3 : u.id < 9 ? 3 : 2))]);
 }
 function start(k) {
   scene('test');
-  const run = S.run && S.run.k === k ? S.run : S.held[k] || null, o = S.t[k], exam = k[0] === 't';
-  app.innerHTML = `<div class="nar"><button class="back" data-go="">← Arça</button><div class="start"><h1>${esc(D.hook[k])}</h1>
-  <div class="box"><p><b>${label(k)}.</b> ${esc(sub(k))}${k[0] === 'u' ? ' va unit luğati' : ''}</p><p style="margin:0">30 ta savol: 15 ta grammatika, 15 ta luğat. ${exam ? 'Töğri javoblar oxirida körinadi.' : 'Har javobdan keyin izoh çiqadi.'}</p>${o ? `<p style="margin:12px 0 0" class="mut">Eng yaxşi natijangiz: ${o.b}/${o.n}</p>` : ''}</div>
+  const run = S.run && S.run.k === k ? S.run : S.held[k] || null, o = S.t[k], exam = raw(k)[0] === 't';
+  app.innerHTML = `<div class="nar"><button class="back" data-go="">← Arça</button><div class="start"><h1>${esc(hook(k))}</h1>
+  <div class="box"><p><b>${full(k)}.</b> ${esc(sub(k))}${raw(k)[0] === 'u' ? ' va unit luğati' : ''}</p><p style="margin:0">30 ta savol: 15 ta grammatika, 15 ta luğat. ${exam ? 'Töğri javoblar oxirida körinadi.' : 'Har javobdan keyin izoh çiqadi.'}</p>${o ? `<p style="margin:12px 0 0" class="mut">Eng yaxşi natijangiz: ${o.b}/${o.n}</p>` : ''}</div>
   <button class="go wide" id="st">${run ? `Davom etiş, ${run.i + 1}-savoldan` : 'Testni boşlaş'}</button>${run ? '<button class="wide" id="re">Boşidan boşlaş</button>' : ''}</div></div>`;
   const begin = async fresh => {
     if (S.run && S.run.k !== k && !S.run.retry && S.run.i) S.held[S.run.k] = S.run;   // yarim qolgan boşqa test saqlanadi
@@ -188,7 +212,7 @@ function fly(btn, i) { // töğri javobdan girlandaga uçqun
   f.animate([{transform: 'none'}, {transform: `translate(${dx * .4 + 30}px,${dy * .65}px) scale(1.25)`, offset: .5}, {transform: `translate(${dx}px,${dy}px) scale(.8)`}], {duration: 560, easing: 'ease-in-out'}).onfinish = () => { f.remove(); c.style.fill = col; };
 }
 function play() {
-  const R = S.run, n = R.q.length, q = BANK[R.q[R.i]]; R.exam = R.k[0] === 't' && !R.retry;
+  const R = S.run, n = R.q.length, q = BANK[R.q[R.i]]; R.exam = raw(R.k)[0] === 't' && !R.retry;
   if (R.i >= n) return finish();
   if (R.i === 15 && !R.rest) return rest();
   let t0 = Date.now(); scene('test');
@@ -217,7 +241,7 @@ function rest() {
 /* ---------- natija ---------- */
 function group(R) { // xatolar: grammatika mavzulari va sözlar
   const g = {}, w = [];
-  R.q.forEach((id, i) => { const q = BANK[id]; if (R.a[i] === q.a) return; if (q.t.endsWith('.v')) w.push({u: q.t.split('.')[0], w: q.n}); else g[q.t] = (g[q.t] || 0) + 1; });
+  R.q.forEach((id, i) => { const q = BANK[id]; if (R.a[i] === q.a) return; if (q.t.endsWith('.v')) w.push({u: raw(q.t).split('.')[0], w: q.n}); else g[q.t] = (g[q.t] || 0) + 1; });
   return {g: Object.entries(g).sort((a, b) => b[1] - a[1]), w};
 }
 function finish() {
@@ -229,12 +253,12 @@ function finish() {
   for (const t of seen) { if (t.endsWith('.v')) continue; const e = g.find(x => x[0] === t); if (e) S.weak[t] = e[1]; else delete S.weak[t]; }
   if (!was && lit(k)) justLit = k;
   mark(); push();
-  if (!R.retry) tell('result', {test: label(k), topicName: sub(k), r: R.r, n, attempt: S.t[k].c, first: S.t[k].f, best: S.t[k].b, min: Math.max(1, Math.round(R.ms / 60000)), done: Object.keys(S.t).length, lit: nLit(),
+  if (!R.retry) tell('result', {level: lvOf(k).toUpperCase(), test: label(k), topicName: sub(k), r: R.r, n, attempt: S.t[k].c, first: S.t[k].f, best: S.t[k].b, min: Math.max(1, Math.round(R.ms / 60000)), done: nDone(lvOf(k)), lit: nLit(lvOf(k)),
     grammar: g.map(([t, c]) => { const x = topic(t); return {u: +x.u, t: x.title, c}; }), words: w.map(x => ({u: +x.u, w: x.w}))});
   result(R, g, w, justLit === k);
 }
 function report(R, g, w) {
-  return [`${S.name} · ${label(R.k)}: ${R.r}/${R.q.length}`, g.length ? 'Grammatika: ' + g.map(([t, c]) => `${topic(t).u}-unit, ${topic(t).title} (${c} ta xato)`).join('; ') : 'Grammatikada xato yöq', w.length ? 'Sözlar: ' + w.map(x => x.w).join('; ') : 'Luğatda xato yöq'].join('\n');
+  return [`${S.name} · ${full(R.k)}: ${R.r}/${R.q.length}`, g.length ? 'Grammatika: ' + g.map(([t, c]) => `${topic(t).u}-unit, ${topic(t).title} (${c} ta xato)`).join('; ') : 'Grammatikada xato yöq', w.length ? 'Sözlar: ' + w.map(x => x.w).join('; ') : 'Luğatda xato yöq'].join('\n');
 }
 function result(R, g, w, neu) {
   scene('result');
@@ -252,17 +276,18 @@ function result(R, g, w, neu) {
   if (bad.length) $('#fx').onclick = () => { S.run = {k: R.k, q: mix(bad.map(x => x[0])), i: 0, r: 0, a: [], s: 0, ms: 0, retry: 1, rest: 1}; save(); play(); };
   if (!calm()) { const e = $('#num'), t = performance.now(); const f = x => { const y = Math.min(1, (x - t) / 900); e.textContent = Math.round(R.r * (1 - (1 - y) ** 3)); if (y < 1 && e.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); if (st) confetti(st * 12); }
 }
-const topics = g => g.map(([t, c]) => { const x = topic(t); return `<div class="top"><h3>${esc(x.title)}</h3><span class="mut">${x.u}-unit, ${esc(unit(x.u).gt)} · </span><span class="cntr">${c} ta xato</span><p class="ex">${x.ex}</p></div>`; }).join('');
+const topics = g => g.map(([t, c]) => { const x = topic(t); return `<div class="top"><h3>${esc(x.title)}</h3><span class="mut">${x.u}-unit, ${esc(x.gt)} · </span><span class="cntr">${c} ta xato</span><p class="ex">${x.ex}</p></div>`; }).join('');
 function confetti(n) { for (let i = 0; i < n; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.cssText = `left:${Math.random() * 100}%;background:${COL[i % 6]}`; document.body.append(c); c.animate([{transform: 'none', opacity: .9}, {transform: `translate(${Math.random() * 120 - 60}px,${innerHeight * (.6 + Math.random() * .5)}px) rotate(${Math.random() * 540}deg)`, opacity: 0}], {duration: 2200 + Math.random() * 1400, delay: Math.random() * 500, easing: 'cubic-bezier(.3,.3,.6,1)', fill: 'both'}).onfinish = () => c.remove(); } }
-const weakList = () => Object.entries(S.weak).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0]));
+const weakList = () => Object.entries(S.weak).filter(x => lvOf(x[0]) === S.lv).sort((a, b) => parseFloat(raw(a[0])) - parseFloat(raw(b[0])));
 function weakPage() { scene('test'); const g = weakList(); app.innerHTML = `<div class="nar"><button class="back" data-go="">← Arça</button><h1>Qayta öqiş kerak</h1><p style="margin-top:12px">${g.length ? 'Testda şu mavzularda xato qildingiz. Mavzuni öqib, unit testini qayta işlang: xatosiz ötsangiz, mavzu röyxatdan öçadi.' : 'Hozirça zaif mavzu yöq.'}</p>${topics(g)}</div>`; }
 
 /* ---------- yönaliş ---------- */
 function route() {
   const h = location.hash.slice(1); scrollTo(0, 0); intro.tk = null; document.querySelectorAll('.conf,.fly').forEach(x => x.remove());
   if (!S.intro && !inn()) return calm() ? home() : intro();
-  if (inn() && NODES.includes(h)) return start(h);
-  if (inn() && h === 'zaif') return weakPage();
+  if (inn() && ALL.includes(h)) { S.lv = lvOf(h); return start(h); }
+  if (inn() && h === 'daraja') return levels();
+  if (inn() && S.lv && h === 'zaif') return weakPage();
   home();
 }
 app.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; if (!inn()) { const f = $('#nm'); if (f) f.focus(); return; } go(b.dataset.go); });

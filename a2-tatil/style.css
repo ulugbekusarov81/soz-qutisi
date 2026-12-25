@@ -38,6 +38,12 @@ body[data-scene=test]::after{background:rgba(20,31,60,.93)}body[data-scene=resul
 .ball.on{color:#1e1406;text-shadow:0 0 6px rgba(255,255,255,.65)}.ball::after{content:"";position:absolute;inset:-7px;border-radius:50%}
 .ball.next::after{border:3px solid var(--gold);box-shadow:0 0 16px rgba(234,199,122,.55);animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}
 @media(hover:hover){.ball:hover{filter:none;transform:translate(-50%,-50%) translate(calc(var(--sx,0px)*(var(--k) - .45)),calc(var(--sy,0px)*(var(--k) - .45))) scale(1.12)}}
+/* daraja */
+.seg{display:inline-flex;gap:4px;padding:5px;border-radius:16px;background:rgba(10,18,44,.72);margin-bottom:16px;justify-self:start}
+button.seg-b,.seg button{min-height:44px;padding:8px 26px;border-radius:12px;background:none!important;box-shadow:none!important;color:var(--mut)}
+.seg button[aria-pressed=true]{background:linear-gradient(#f6dc9c,#dfb35c)!important;color:#241b06;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)!important}
+.lvs{display:grid;gap:16px;margin-top:20px}.lvs button{justify-content:flex-start;text-align:left;gap:20px;padding:22px;border-radius:22px;background:linear-gradient(160deg,#30427a,#1a274e);width:100%}
+.lvs strong{font:600 44px/1 Unbounded,sans-serif;color:var(--gold);flex:none;width:98px}.lvs span{display:grid;gap:4px}.lvs b{font-size:19px}.lvs i{font-style:normal;font-weight:400;font-size:15px;line-height:1.4;color:var(--mut)}.lvs em{font-style:normal;font-weight:600;font-size:15px;color:var(--ok)}
 /* reklama */
 .ad{display:flex;gap:16px;align-items:center;margin:18px 0;padding:14px 16px;border-radius:20px;color:var(--ink);text-decoration:none;background:linear-gradient(160deg,#2a3a6c,#17244a);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 26px rgba(3,8,24,.42)}
 .ad img{border-radius:50%;flex:none;box-shadow:0 0 0 2px #d9b469,0 6px 14px rgba(0,0,0,.45)}.ad span{display:grid;gap:3px}.ad b{font-size:18px}.ad i{font-style:normal;font-size:15px;line-height:1.4;color:var(--mut)}.ad em{font-style:normal;font-weight:700;color:var(--gold);text-decoration:underline;text-underline-offset:4px}

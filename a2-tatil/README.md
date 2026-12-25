@@ -1,4 +1,4 @@
-# STM A2 testlar
+# STM A1 va A2 testlar
 
 11 ta unit testi va 2 ta aralash test, har biri 30 savol. Muallif: ulugbek_english1 · t.me/actual_english0
 

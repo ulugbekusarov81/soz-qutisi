@@ -7,7 +7,7 @@
 
 const TZ = 'Asia/Tashkent';
 const KOD = 'USTOZ-A2';                 // ustoz botga shu so‘zni yozadi, bot uning chat ID sini shundan taniydi
-const HEAD = ['Vaqt', 'O‘quvchi', 'Hodisa', 'Test', 'Ball', 'Savol', 'Foiz', 'Urinish', 'Daqiqa', 'Ishlagan testlari', 'Yongan chiroqlar', 'Grammatika xatolari', 'Lug‘at xatolari', 'O‘quvchi ID', 'Hodisa ID'];
+const HEAD = ['Vaqt', 'O‘quvchi', 'Hodisa', 'Test', 'Ball', 'Savol', 'Foiz', 'Urinish', 'Daqiqa', 'Ishlagan testlari', 'Yongan chiroqlar', 'Grammatika xatolari', 'Lug‘at xatolari', 'O‘quvchi ID', 'Hodisa ID', 'Daraja'];
 
 /* ---------- bir marta ishga tushiriladi ---------- */
 function sozlash() {
@@ -52,19 +52,19 @@ function handle_(m) {
     if (all >= 600) return { ok: false, e: 'limit' };
     c.put('all', String(all + 1), 3600);
 
-    const n = num_(m.n, 1, 100), r = Math.min(num_(m.r, 0, 100), n), done = num_(m.done, 0, 13), lit = num_(m.lit, 0, 13);
+    const n = num_(m.n, 1, 100), r = Math.min(num_(m.r, 0, 100), n), done = num_(m.done, 0, 26), lit = num_(m.lit, 0, 26);
     const g = list_(m.grammar).map(function (x) { return num_(x.u, 1, 12) + '-unit: ' + clean_(x.t, 60) + ' (' + num_(x.c, 1, 30) + ')'; });
     const w = list_(m.words).map(function (x) { return clean_(x.w, 60); });
-    const now = new Date(), res = type === 'result', pct = Math.round(r / n * 100), test = clean_(m.test, 30);
-    sheet_().appendRow([now, name, { join: 'Birinchi kirish', visit: 'Kirdi', result: 'Test' }[type], res ? test : '', res ? r : '', res ? n : '', res ? pct : '',
-      res ? num_(m.attempt, 1, 999) : '', res ? num_(m.min, 1, 999) : '', done, lit, res ? g.join('; ') : '', res ? w.join('; ') : '', sid, id].map(safe_));
+    const now = new Date(), res = type === 'result', pct = Math.round(r / n * 100), test = clean_(m.test, 30), lv = m.level === 'A1' ? 'A1' : 'A2';
+    sheet_().appendRow([now, name, { join: 'Birinchi kirish', visit: 'Kirdi', result: 'Test' }[type], res ? lv + ' · ' + test : '', res ? r : '', res ? n : '', res ? pct : '',
+      res ? num_(m.attempt, 1, 999) : '', res ? num_(m.min, 1, 999) : '', done, lit, res ? g.join('; ') : '', res ? w.join('; ') : '', sid, id, res ? lv : ''].map(safe_));
     c.put('e' + id, '1', 21600);
 
     const at = Utilities.formatDate(now, TZ, 'HH:mm');
     if (type === 'join') send_('🆕 ' + name + ' platformaga birinchi marta kirdi (' + at + ')');
-    else if (type === 'visit') send_('🟢 ' + name + ' kirdi (' + at + '). Ishlagan testlari: ' + done + '/13');
-    else send_([(pct >= 60 ? '✅ ' : '⚠️ ') + name, test + ' (' + clean_(m.topicName, 60) + ')', 'Ball: ' + r + '/' + n + ' (' + pct + '%), ' + num_(m.attempt, 1, 999) + '-urinish, ' + num_(m.min, 1, 999) + ' daqiqa',
-      'Ishlagan testlari: ' + done + '/13, yongan chiroqlar: ' + lit + '/13', '',
+    else if (type === 'visit') send_('🟢 ' + name + ' kirdi (' + at + '). Ishlagan testlari: A1 – ' + num_(m.a1, 0, 13) + '/13, A2 – ' + num_(m.a2, 0, 13) + '/13');
+    else send_([(pct >= 60 ? '✅ ' : '⚠️ ') + name + ' · ' + lv + ' daraja', test + ' (' + clean_(m.topicName, 60) + ')', 'Ball: ' + r + '/' + n + ' (' + pct + '%), ' + num_(m.attempt, 1, 999) + '-urinish, ' + num_(m.min, 1, 999) + ' daqiqa',
+      lv + ' bo‘yicha ishlagan testlari: ' + done + '/13, yongan chiroqlar: ' + lit + '/13', '',
       g.length ? '📕 Qayta o‘qishi kerak:\n' + g.map(function (x) { return '• ' + x.replace(/ \((\d+)\)$/, ' – $1 ta xato'); }).join('\n') : '📗 Grammatikada xato yo‘q',
       '', w.length ? '🔤 Bilmagan so‘zlari (' + w.length + '):\n' + w.join('\n') : '🔤 Lug‘atda xato yo‘q'].join('\n'));
     return { ok: true };
@@ -106,23 +106,27 @@ function kunlikHisobot() {
   const sh = sheet_(), last = sh.getLastRow();
   if (last < 2) return;
   const rows = sh.getRange(2, 1, last - 1, HEAD.length).getValues(), day = function (d) { return Utilities.formatDate(new Date(d), TZ, 'yyyy-MM-dd'); }, today = day(new Date());
-  const st = {}, top = {};
+  const st = {}, top = { A1: {}, A2: {} };
   rows.forEach(function (x) {
-    const s = st[x[13]] || (st[x[13]] = { today: 0, best: 0, seen: false, n: 0 });
-    s.name = x[1]; s.n = Math.max(s.n, Number(x[9]) || 0);
+    const s = st[x[13]] || (st[x[13]] = { seen: false, A1: { today: 0, best: 0, n: 0 }, A2: { today: 0, best: 0, n: 0 } }), lv = x[15] === 'A1' ? 'A1' : 'A2', p = s[lv], res = x[2] === 'Test';
+    s.name = x[1];
+    if (res) p.n = Math.max(p.n, Number(x[9]) || 0);
     if (day(x[0]) !== today) return;
     s.seen = true;
-    if (x[2] !== 'Test') return;
-    s.today++; s.best = Math.max(s.best, Number(x[6]) || 0);
-    String(x[11]).split('; ').filter(String).forEach(function (t) { const q = /^(.*) \((\d+)\)$/.exec(t); if (q) top[q[1]] = (top[q[1]] || 0) + Number(q[2]); });
+    if (!res) return;
+    p.today++; p.best = Math.max(p.best, Number(x[6]) || 0);
+    String(x[11]).split('; ').filter(String).forEach(function (t) { const q = /^(.*) \((\d+)\)$/.exec(t); if (q) top[lv][q[1]] = (top[lv][q[1]] || 0) + Number(q[2]); });
   });
-  const L = Object.keys(st).map(function (k) { return st[k]; });
-  const A = L.filter(function (s) { return s.today; }).sort(function (a, b) { return b.today - a.today || b.best - a.best; }), B = L.filter(function (s) { return !s.today; });
-  const T = Object.keys(top).sort(function (a, b) { return top[b] - top[a]; }).slice(0, 5);
-  send_(['📊 Bugungi hisobot, ' + Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy'), '',
-    'Ishlaganlar (' + A.length + '):', A.length ? A.map(function (s) { return '• ' + s.name + ': ' + s.today + ' ta test, eng yaxshisi ' + s.best + '%, jami ' + s.n + '/13'; }).join('\n') : '• hech kim', '',
-    'Bugun test ishlamaganlar (' + B.length + '):', B.length ? B.map(function (s) { return '• ' + s.name + (s.seen ? ' (kirdi, lekin tugatmadi)' : '') + ', jami ' + s.n + '/13'; }).join('\n') : '• yo‘q',
-    T.length ? '\nGuruh eng ko‘p xato qilgan mavzular:\n' + T.map(function (t) { return '• ' + t + ' – ' + top[t] + ' ta'; }).join('\n') : ''].join('\n'));
+  const L = Object.keys(st).map(function (k) { return st[k]; }), out = ['📊 Bugungi hisobot, ' + Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy')];
+  ['A1', 'A2'].forEach(function (lv) {
+    const A = L.filter(function (s) { return s[lv].today; }).sort(function (a, b) { return b[lv].today - a[lv].today || b[lv].best - a[lv].best; });
+    out.push('', lv + ' ishlaganlar (' + A.length + '):', A.length ? A.map(function (s) { const p = s[lv]; return '• ' + s.name + ': ' + p.today + ' ta test, eng yaxshisi ' + p.best + '%, jami ' + p.n + '/13'; }).join('\n') : '• hech kim');
+    const T = Object.keys(top[lv]).sort(function (a, b) { return top[lv][b] - top[lv][a]; }).slice(0, 5);
+    if (T.length) out.push(lv + ' da eng ko‘p xato qilingan mavzular:', T.map(function (t) { return '• ' + t + ' – ' + top[lv][t] + ' ta'; }).join('\n'));
+  });
+  const B = L.filter(function (s) { return !s.A1.today && !s.A2.today; });
+  out.push('', 'Bugun test ishlamaganlar (' + B.length + '):', B.length ? B.map(function (s) { return '• ' + s.name + (s.seen ? ' (kirdi, lekin tugatmadi)' : '') + ', jami A1 – ' + s.A1.n + ', A2 – ' + s.A2.n; }).join('\n') : '• yo‘q');
+  send_(out.join('\n'));
 }
 
 /* ---------- yordamchilar ---------- */
@@ -130,6 +134,7 @@ function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName('Natijalar');
   if (!sh) { sh = ss.insertSheet('Natijalar'); sh.appendRow(HEAD); sh.setFrozenRows(1); }
+  else if (sh.getLastColumn() < HEAD.length) sh.getRange(1, HEAD.length).setValue('Daraja');   // eski jadvalga daraja ustuni
   return sh;
 }
 function tg_(method, body) {
