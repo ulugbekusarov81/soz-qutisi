@@ -103,6 +103,7 @@ async function intro() {
   scene('intro'); stopTree(); T3 = Tree.mount($('#tr'), Array(13).fill(0), {still: calm()});
   $('#sk').onclick = () => { intro.tk = null; S.intro = 1; save(); home(); scrollTo(0, 0); };
   const line = t => { const p = $('#ln').cloneNode(); p.textContent = t; $('#ln').replaceWith(p); };
+  for (let i = 0; i < 100 && ok() && !$('#tr.ok'); i++) await new Promise(r => setTimeout(r, 100));   // avval arça körinsin (köpi bilan 10 s)
   await wait(2600); if (!ok()) return;
   line('13 ta test. 13 ta çiroq.');
   const v = Array(13).fill(0);
