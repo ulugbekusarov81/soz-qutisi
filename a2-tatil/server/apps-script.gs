@@ -16,9 +16,9 @@ function sozlash() {
   const r = tg_('getUpdates', { limit: 100 });
   if (!r.ok) throw new Error('Telegram javobi: ' + r.description);
   const m = (r.result || []).map(function (u) { return u.message; })
-    .filter(function (x) { return x && x.chat && x.chat.type === 'private' && String(x.text || '').trim().toUpperCase() === KOD; }).pop();
+    .filter(function (x) { return x && x.chat && x.chat.type === 'private' && String(x.text || '').toUpperCase().replace(/[^A-Z0-9]/g, '') === KOD.replace(/[^A-Z0-9]/g, ''); }).pop();
   if (m) p.setProperty('CHAT_ID', String(m.chat.id));
-  if (!p.getProperty('CHAT_ID')) throw new Error('Botingizga Telegramda ' + KOD + ' deb yozing va sozlash ni yana ishga tushiring.');
+  if (!p.getProperty('CHAT_ID')) throw new Error('Telegramda @' + tg_('getMe', {}).result.username + ' botini ochib, ' + KOD + ' deb yozing va sozlash ni yana ishga tushiring. (Botda ko‘ringan xabarlar: ' + (r.result || []).length + ')');
   sheet_(); progressSheet_();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'kunlikHisobot') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('kunlikHisobot').timeBased().atHour(21).everyDays(1).inTimezone(TZ).create();

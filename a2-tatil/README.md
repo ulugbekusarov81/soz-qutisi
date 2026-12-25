@@ -5,6 +5,8 @@
 | Fayl | Vazifasi |
 |---|---|
 | `index.html`, `style.css`, `app.js` | Sayt |
+| `scene.js`, `img/` | 3D archa: Blender'da chizilgan rasmlar va ularni jonlantiradigan kod |
+| `3d/` | Archaning Blender (Python) sahnasi |
 | `data.json` | Savollar. Har savolda `t` – unit va mavzu raqami (`3.2` = 3-unit, 2-mavzu; `3.v` = lug‘at) |
 | `config.js` | Natijalar boradigan manzil |
 | `server/apps-script.gs` | Natijani Google Sheets'ga yozadi, Telegram'ga xabar yuboradi |
