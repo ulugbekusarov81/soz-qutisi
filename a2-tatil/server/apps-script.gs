@@ -19,7 +19,7 @@ function sozlash() {
     .filter(function (x) { return x && x.chat && x.chat.type === 'private' && String(x.text || '').trim().toUpperCase() === KOD; }).pop();
   if (m) p.setProperty('CHAT_ID', String(m.chat.id));
   if (!p.getProperty('CHAT_ID')) throw new Error('Botingizga Telegramda ' + KOD + ' deb yozing va sozlash ni yana ishga tushiring.');
-  sheet_();
+  sheet_(); progressSheet_();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'kunlikHisobot') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('kunlikHisobot').timeBased().atHour(21).everyDays(1).inTimezone(TZ).create();
   const s = send_('✅ Ulandi. A2 testlari natijalari endi shu yerga keladi.\nHar kuni soat 21:00–22:00 orasida umumiy hisobot ham yuboriladi.');
@@ -35,6 +35,7 @@ function doPost(e) {
 }
 function handle_(m) {
   if (!m || typeof m !== 'object') return { ok: false, e: 'data' };
+  if (m.type === 'load' || m.type === 'save') return progress_(m);
   const type = String(m.type || ''), id = String(m.e || ''), sid = String(m.sid || '');
   if (['join', 'visit', 'result'].indexOf(type) < 0 || !/^[a-z0-9]{8,30}$/.test(id) || !/^[a-z0-9]{8,30}$/.test(sid)) return { ok: false, e: 'data' };
   const name = clean_(m.name, 40);
@@ -68,6 +69,36 @@ function handle_(m) {
       '', w.length ? '🔤 Bilmagan so‘zlari (' + w.length + '):\n' + w.join('\n') : '🔤 Lug‘atda xato yo‘q'].join('\n'));
     return { ok: true };
   } finally { lock.releaseLock(); }
+}
+
+/* ---------- o‘quvchi natijasi: boshqa telefondan kirsa ham davom etadi ---------- */
+function progress_(m) {
+  const login = clean_(m.login, 40).toLowerCase(), pin = String(m.pin || '');
+  if (login.length < 3 || !/^[0-9a-f]{64}$/.test(pin)) return { ok: false, e: 'data' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return { ok: false, retry: true };
+  try {
+    const c = CacheService.getScriptCache(), fk = 'f' + Utilities.base64EncodeWebSafe(Utilities.newBlob(login).getBytes()), bad = Number(c.get(fk)) || 0;
+    if (bad >= 10) return { ok: false, e: 'limit' };                       // kodni taxmin qilib topishning oldini oladi
+    const sh = progressSheet_(), last = sh.getLastRow();
+    let row = 0;
+    if (last > 1) { const a = sh.getRange(2, 1, last - 1, 1).getValues(); for (let i = 0; i < a.length; i++) if (a[i][0] === '~' + login) { row = i + 2; break; } }
+    const old = row ? sh.getRange(row, 1, 1, 5).getValues()[0] : null;
+    if (old && old[1] !== '~' + pin) { c.put(fk, String(bad + 1), 3600); return { ok: false, e: 'pin' }; }
+    if (m.type === 'load') return old ? { ok: true, ts: Number(old[2]) || 0, d: String(old[4]).slice(1) } : { ok: true };
+    const d = String(m.d || ''), ts = num_(m.ts, 0, 9e15);
+    if (d.length > 20000) return { ok: false, e: 'big' };
+    if (old && ts < Number(old[2])) return { ok: true, stale: true };
+    if (!row && last > 500) return { ok: false, e: 'full' };
+    sh.getRange(row || last + 1, 1, 1, 5).setValues([['~' + login, '~' + pin, ts, '~' + clean_(m.name, 40), '~' + d]]);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function progressSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Progress');
+  if (!sh) { sh = ss.insertSheet('Progress'); sh.appendRow(['Login', 'Kod (shifrlangan)', 'Vaqt', 'Ism', 'Ma’lumot']); sh.setFrozenRows(1); }
+  return sh;
 }
 
 /* ---------- har kuni kechqurun ---------- */
